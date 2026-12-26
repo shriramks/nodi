@@ -6,6 +6,7 @@ import { Film, Star } from "lucide-react";
 import { BackButton } from "@/components/navigation/back-button";
 import { CastMemberCard } from "@/components/media/cast-member-card";
 import { OverviewText } from "@/components/movie/overview-text";
+import { WatchContextLine } from "@/components/watch/watch-context";
 import { Section, SectionHeader, SectionScrollBleed } from "@/components/ui/section";
 import type { Episode, MediaItem, MediaWatchActivity, Tag, UserMedia } from "@/lib/db/types";
 import { tmdbImage } from "@/lib/providers/tmdb/images";
@@ -107,9 +108,15 @@ export function EpisodeDetailView({
           </div>
           <p className="tabnum mt-2.5 text-[14px] leading-[1.35] text-text-2">{metaLine}</p>
           {latestWatch ? (
-            <p className="mt-2 text-[13px] font-semibold text-watched">
-              Watched {formatDate(latestWatch.watched_at.slice(0, 10))}
-            </p>
+            <>
+              <p className="mt-2 text-[13px] font-semibold text-watched">
+                Watched {formatDate(latestWatch.watched_at.slice(0, 10))}
+              </p>
+              <WatchContextLine
+                subtitle={formatDate(latestWatch.watched_at.slice(0, 10))}
+                watch={latestWatch}
+              />
+            </>
           ) : isWatched ? (
             <p className="mt-2 text-[13px] font-semibold text-watched">Watched</p>
           ) : null}

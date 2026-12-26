@@ -216,6 +216,8 @@ export type Database = {
           provider_event_id: string | null;
           notes: string | null;
           created_at: string;
+          with_companion: boolean;
+          place: "home" | "theatre" | "flight" | null;
         };
         Insert: {
           id?: string;
@@ -227,6 +229,8 @@ export type Database = {
           provider_event_id?: string | null;
           notes?: string | null;
           created_at?: string;
+          with_companion?: boolean;
+          place?: "home" | "theatre" | "flight" | null;
         };
         Update: {
           id?: string;
@@ -238,6 +242,8 @@ export type Database = {
           provider_event_id?: string | null;
           notes?: string | null;
           created_at?: string;
+          with_companion?: boolean;
+          place?: "home" | "theatre" | "flight" | null;
         };
         Relationships: [
           {

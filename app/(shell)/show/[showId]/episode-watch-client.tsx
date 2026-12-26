@@ -18,6 +18,8 @@ import {
 } from "lucide-react";
 
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { useWatchContext, WatchContextLine } from "@/components/watch/watch-context";
+import type { WatchPlace } from "@/lib/media/watch-context";
 import { SectionHeader } from "@/components/ui/section";
 import {
   addEpisodeWatchDateAction,
@@ -30,6 +32,8 @@ import {
 type WatchActivity = {
   id: string;
   watched_at: string;
+  with_companion: boolean;
+  place: WatchPlace | null;
 };
 
 function todayDateValue() {
@@ -196,6 +200,7 @@ export function EpisodeHeaderControls({
   const dateInputRef = useRef<HTMLInputElement>(null);
   const isWatched = activity.length > 0;
   const today = todayDateValue();
+  const { open } = useWatchContext();
 
   function run(task: () => Promise<unknown>, failure: string) {
     setError(null);
@@ -210,7 +215,7 @@ export function EpisodeHeaderControls({
 
   function toggle() {
     run(
-      () => toggleEpisodeWatchedAction(showId, episodeId, !isWatched),
+      async () => open(await toggleEpisodeWatchedAction(showId, episodeId, !isWatched), "Today"),
       "Episode state was not saved. Try again.",
     );
   }
@@ -218,7 +223,8 @@ export function EpisodeHeaderControls({
   function logRewatch(date: string) {
     if (!date) return;
     run(
-      () => addEpisodeWatchDateAction(showId, episodeId, date),
+      async () =>
+        open(await addEpisodeWatchDateAction(showId, episodeId, date), formatLogDate(date)),
       "Watch date was not saved. Try again.",
     );
   }
@@ -544,9 +550,12 @@ function EpisodeWatchHistoryEditor({
                   className="flex min-h-11 items-center gap-2 border-b border-divider py-2 last:border-b-0"
                   key={log.id}
                 >
-                  <span className="tabnum flex-1 text-[15px] font-semibold text-foreground">
-                    {formatLogDate(log.watched_at)}
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="tabnum text-[15px] font-semibold text-foreground">
+                      {formatLogDate(log.watched_at)}
+                    </p>
+                    <WatchContextLine subtitle={formatLogDate(log.watched_at)} watch={log} />
+                  </div>
                   <button
                     aria-label="Edit watch date"
                     className="grid h-11 w-11 place-items-center text-text-muted active:opacity-60 disabled:opacity-40"
@@ -598,13 +607,17 @@ function EpisodeWatchDateForm({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const today = todayDateValue();
+  const { open } = useWatchContext();
 
   function handleAdd() {
     if (!watchedDate) return;
     setError(null);
     startTransition(async () => {
       try {
-        await addEpisodeWatchDateAction(showId, episodeId, watchedDate);
+        open(
+          await addEpisodeWatchDateAction(showId, episodeId, watchedDate),
+          formatLogDate(parseLocalDate(watchedDate).toISOString()),
+        );
       } catch {
         setError("Watch date was not saved. Try again.");
       }

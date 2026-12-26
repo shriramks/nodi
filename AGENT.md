@@ -78,6 +78,7 @@ product direction.
 - Never override ignore rules and never force-add ignored files.
 - Keep secrets, tokens, local exports, imported watch-history files, and database dumps out of Git. Use `.local/` or `tmp/` for private working data.
 - Treat the worktree as user-owned; do not revert unrelated changes.
+- Design (including mocks) with the app's style sheet: read `docs/design.md`, `app/globals.css` and the existing `components/ui/` primitives first, and reuse their sizes, shapes and selected states. Do not style from memory or colour values alone.
 - For substantial UI exploration, use local mockups inside the `mocks/` folder only — never place mock files in the repo root or elsewhere. Generated UI previews shown during repo work count as mockups: copy them into `mocks/` before presenting or referencing them. The `mocks/` folder is gitignored and must never be committed.
 - Before changing schema behavior, check `supabase/db_guide.md` and the existing migration files first.
 - Schema changes must be additive through new files in `supabase/migrations/`; do not rewrite an applied migration.

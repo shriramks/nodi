@@ -115,6 +115,7 @@ setMediaMovieWatchStatus
 | Rate a season (shows) | `updateMediaSeasonRating` -> `user_media.season_ratings`, plus `user_media.personal_rating` (rounded-up average) and a `show.rating.set` push event |
 | Edit/delete watch date | `updateMediaMovieWatchActivityDate` / `deleteMediaMovieWatchActivity` -> `media_watch_activity`, then refreshes `user_media.last_watched_at` |
 | Add/remove tag | media tag mutations -> `tags` + `user_media_tags` |
+| Set companion/place | `updateWatchContext` -> `media_watch_activity.with_companion`, `.place` (movies and episodes; Nodi only for now) |
 
 ### Movie Reads
 

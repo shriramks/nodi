@@ -12,6 +12,8 @@ import {
   Trash2,
   X,
 } from "lucide-react";
+import { useWatchContext, WatchContextLine } from "@/components/watch/watch-context";
+import type { WatchPlace } from "@/lib/media/watch-context";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { RatingOptions } from "@/components/media/rating-options";
 import { CollapsibleSection, SectionHeader, SectionScrollBleed } from "@/components/ui/section";
@@ -55,10 +57,11 @@ export function UserStateActions({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<"watch" | "watchlist" | "remove" | null>(null);
+  const { open } = useWatchContext();
 
   function run(
     pendingKey: "watch" | "watchlist" | "remove",
-    action: () => Promise<void>,
+    action: () => Promise<unknown>,
   ) {
     setError(null);
     setPendingAction(pendingKey);
@@ -78,7 +81,9 @@ export function UserStateActions({
       <div className="flex gap-3">
         {status !== "watched" && (
           <button
-            onClick={() => run("watch", () => markWatchedAction(movieId))}
+            onClick={() =>
+              run("watch", async () => open(await markWatchedAction(movieId), "Today"))
+            }
             disabled={isPending}
             className="flex h-[50px] flex-1 items-center justify-center gap-2 rounded-xl bg-accent/15 px-4 text-[15px] font-semibold text-accent active:opacity-70 disabled:opacity-50"
           >
@@ -213,13 +218,17 @@ export function WatchDateForm({ movieId }: { movieId: string }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const today = todayDateValue();
+  const { open } = useWatchContext();
 
   function handleAdd() {
     if (!watchedDate) return;
     setError(null);
     startTransition(async () => {
       try {
-        await addWatchDateAction(movieId, watchedDate);
+        open(
+          await addWatchDateAction(movieId, watchedDate),
+          formatLogDate(parseLocalDate(watchedDate).toISOString()),
+        );
       } catch {
         setError("Watch date was not saved. Try again.");
       }
@@ -270,7 +279,12 @@ export function WatchDateForm({ movieId }: { movieId: string }) {
   );
 }
 
-type WatchEntry = { id: string; watched_at: string };
+type WatchEntry = {
+  id: string;
+  watched_at: string;
+  with_companion: boolean;
+  place: WatchPlace | null;
+};
 
 function sortedWatchActivity(watchActivity: WatchEntry[]) {
   return [...watchActivity].sort(
@@ -295,6 +309,7 @@ export function WatchedSummary({ watchActivity }: { watchActivity: WatchEntry[] 
   }
 
   return (
+    <div>
     <div className="flex flex-wrap items-baseline gap-1.5 leading-[1.35]">
       <p className="text-[15px] font-semibold text-watched">
         {watchActivity.length > 1 ? `Watched x${watchActivity.length}` : "Watched"}
@@ -305,6 +320,8 @@ export function WatchedSummary({ watchActivity }: { watchActivity: WatchEntry[] 
           ? `Last watched ${formatLogDate(latestWatch.watched_at)}`
           : formatLogDate(latestWatch.watched_at)}
       </p>
+    </div>
+    <WatchContextLine subtitle={formatLogDate(latestWatch.watched_at)} watch={latestWatch} />
     </div>
   );
 }
@@ -665,9 +682,12 @@ export function WatchHistoryEditor({
                   key={log.id}
                   className="flex min-h-[44px] items-center gap-2 border-b border-divider py-2 last:border-b-0"
                 >
-                  <span className="tabnum flex-1 text-[15px] font-semibold text-foreground">
-                    {formatLogDate(log.watched_at)}
-                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="tabnum text-[15px] font-semibold text-foreground">
+                      {formatLogDate(log.watched_at)}
+                    </p>
+                    <WatchContextLine subtitle={formatLogDate(log.watched_at)} watch={log} />
+                  </div>
                   <button
                     type="button"
                     onClick={() => startEdit(log)}

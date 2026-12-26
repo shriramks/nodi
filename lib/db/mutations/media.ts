@@ -35,6 +35,8 @@ import { computeShowRating, isValidSeasonRating, type SeasonRatings } from "@/li
 import { objectPayload } from "@/lib/utils/invariant";
 import { queueTraktPushEvent } from "./sync";
 import { upsertTag } from "./tags";
+import type { WatchContextTarget } from "@/lib/media/watch-context";
+import { latestShowWatchContext } from "./watch-context";
 
 function shouldQueueOutboundSync(source: string | null | undefined) {
   return source !== "trakt_sync";
@@ -841,18 +843,21 @@ export async function markMediaEpisodeWatched(
   const id = validateUuid(episodeId, "episodeId");
   await requireEpisodeForShow({ episodeId: id, showId: mediaId });
   const watchedAt = payload.watchedAt ?? new Date().toISOString();
+  const context = await latestShowWatchContext(mediaId);
 
   const { data: watchActivity, error: watchActivityError } = await supabase
     .from("media_watch_activity")
-    .insert(
-      buildEpisodeWatchActivityInsert({
+    .insert({
+      ...buildEpisodeWatchActivityInsert({
         episodeId: id,
         mediaId,
         payload,
         userId: user.id,
         watchedAt,
       }),
-    )
+      place: context.place,
+      with_companion: context.withCompanion,
+    })
     .select("*")
     .single();
 
@@ -884,7 +889,7 @@ export async function markMediaEpisodeWatched(
 export async function markMediaSeasonWatched(
   showId: string,
   seasonNumber: number,
-): Promise<UserMedia> {
+): Promise<{ userMedia: UserMedia; watch: WatchContextTarget | null }> {
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
   const mediaId = validateUuid(showId, "showId");
@@ -942,6 +947,8 @@ export async function markMediaSeasonWatched(
       .flatMap((activity) => activity.episode_id ? [activity.episode_id] : []),
   );
   const watchedAt = new Date().toISOString();
+  const context = await latestShowWatchContext(mediaId);
+  let watch: WatchContextTarget | null = null;
   const rows: Array<MediaWatchActivityInsert & { episode_id: string }> = episodeIds
     .filter((episodeId) => !watchedEpisodeIds.has(episodeId))
     .map((episodeId) => ({
@@ -952,16 +959,21 @@ export async function markMediaSeasonWatched(
       source: "manual",
       user_id: user.id,
       watched_at: watchedAt,
+      place: context.place,
+      with_companion: context.withCompanion,
     }));
 
   if (rows.length > 0) {
-    const { error: insertError } = await supabase
+    const { data: inserted, error: insertError } = await supabase
       .from("media_watch_activity")
-      .insert(rows);
+      .insert(rows)
+      .select("id");
 
     if (insertError) {
       throwDatabaseError("Failed to mark season watched.", insertError);
     }
+
+    watch = { ids: (inserted ?? []).map((row) => row.id), ...context };
 
     await Promise.all(
       rows.map((row) =>
@@ -974,10 +986,12 @@ export async function markMediaSeasonWatched(
     );
   }
 
-  return refreshShowMediaLastWatchedAt({
+  const userMedia = await refreshShowMediaLastWatchedAt({
     mediaId,
     userId: user.id,
   });
+
+  return { userMedia, watch };
 }
 
 export async function markMediaEpisodeUnwatched(

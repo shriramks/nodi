@@ -714,6 +714,10 @@ describe("media movie mutations", () => {
     };
     const showLookup = createQuery({ data: { id: showId, type: "show" }, error: null });
     const episodeLookup = createQuery({ data: episode, error: null });
+    const previousContext = createQuery({
+      data: { with_companion: true, place: "home" },
+      error: null,
+    });
     const activityInsert = createQuery({
       data: {
         ...watchActivity,
@@ -733,7 +737,7 @@ describe("media movie mutations", () => {
     createSupabaseWithQueues({
       episodes: [episodeLookup, airedEpisodes],
       media_items: [showLookup],
-      media_watch_activity: [activityInsert, latestActivity, watchedRows],
+      media_watch_activity: [previousContext, activityInsert, latestActivity, watchedRows],
       user_media: [currentUserMedia, userMediaUpsert],
     });
 
@@ -749,6 +753,9 @@ describe("media movie mutations", () => {
       },
     });
 
+    expect(activityInsert.insert).toHaveBeenCalledWith(
+      expect.objectContaining({ with_companion: true, place: "home" }),
+    );
     expect(userMediaUpsert.upsert).toHaveBeenCalledWith(
       expect.objectContaining({
         completed_at: watchedAt,
@@ -780,7 +787,8 @@ describe("media movie mutations", () => {
       error: null,
     });
     const existingActivity = createQuery({ data: [], error: null });
-    const activityInsert = createQuery({ data: null, error: null });
+    const previousContext = createQuery({ data: null, error: null });
+    const activityInsert = createQuery({ data: [{ id: watchActivityId }], error: null });
     const currentUserMedia = createQuery({ data: null, error: null });
     const latestActivity = createQuery({ data: { watched_at: watchedAt }, error: null });
     const airedEpisodes = createQuery({
@@ -798,13 +806,19 @@ describe("media movie mutations", () => {
     createSupabaseWithQueues({
       episodes: [seasonEpisodes, airedEpisodes],
       media_items: [showLookup],
-      media_watch_activity: [existingActivity, activityInsert, latestActivity, watchedRows],
+      media_watch_activity: [
+        existingActivity,
+        previousContext,
+        activityInsert,
+        latestActivity,
+        watchedRows,
+      ],
       user_media: [currentUserMedia, userMediaUpsert],
     });
 
     await expect(markMediaSeasonWatched(showId, 1)).resolves.toMatchObject({
-      media_id: showId,
-      status: "watching",
+      userMedia: { media_id: showId, status: "watching" },
+      watch: { ids: [watchActivityId], withCompanion: false, place: null },
     });
 
     expect(activityInsert.insert).toHaveBeenCalledWith([

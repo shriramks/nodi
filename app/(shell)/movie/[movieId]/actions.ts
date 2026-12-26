@@ -1,5 +1,7 @@
 "use server";
 
+import type { WatchContextTarget } from "@/lib/media/watch-context";
+
 import {
   addTagAction as addTag,
   addToWatchlistAction as addToWatchlist,
@@ -13,7 +15,7 @@ import {
   updateWatchLogDateAction as updateWatchLogDate,
 } from "../actions";
 
-export async function markWatchedAction(movieId: string): Promise<void> {
+export async function markWatchedAction(movieId: string): Promise<WatchContextTarget | null> {
   return markWatched(movieId);
 }
 
@@ -35,7 +37,7 @@ export async function updateRatingAction(
 export async function addWatchDateAction(
   movieId: string,
   watchedDate: string,
-): Promise<void> {
+): Promise<WatchContextTarget | null> {
   return addWatchDate(movieId, watchedDate);
 }
 

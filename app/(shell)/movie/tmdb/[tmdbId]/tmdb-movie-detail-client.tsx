@@ -4,14 +4,18 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { Bookmark, LoaderCircle } from "lucide-react";
 
+import { useWatchContext } from "@/components/watch/watch-context";
+import type { WatchContextTarget } from "@/lib/media/watch-context";
+
 export function TmdbUserStateActions({
   addToWatchlist,
   markWatched,
 }: {
   addToWatchlist: () => Promise<string>;
-  markWatched: () => Promise<string>;
+  markWatched: () => Promise<{ url: string; watch: WatchContextTarget | null }>;
 }) {
   const router = useRouter();
+  const { open } = useWatchContext();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [pendingAction, setPendingAction] = useState<"watch" | "watchlist" | null>(null);
@@ -24,8 +28,7 @@ export function TmdbUserStateActions({
     setPendingAction(pendingKey);
     startTransition(async () => {
       try {
-        const detailUrl = await action();
-        router.push(detailUrl);
+        router.push(await action());
       } catch {
         setError("Something went wrong. Try again.");
       } finally {
@@ -40,7 +43,13 @@ export function TmdbUserStateActions({
         <button
           className="flex h-[50px] flex-1 items-center justify-center gap-2 rounded-xl bg-accent/15 px-4 text-[15px] font-semibold text-accent active:opacity-70 disabled:opacity-50"
           disabled={isPending}
-          onClick={() => run("watch", markWatched)}
+          onClick={() =>
+            run("watch", async () => {
+              const { url, watch } = await markWatched();
+              open(watch, "Today");
+              return url;
+            })
+          }
           type="button"
         >
           {pendingAction === "watch" ? (

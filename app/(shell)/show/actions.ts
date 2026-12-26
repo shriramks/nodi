@@ -20,6 +20,7 @@ import {
 } from "@/lib/db/mutations";
 import { getShowDetail } from "@/lib/db/queries";
 import { isAppError } from "@/lib/errors";
+import { toWatchContext, type WatchContextTarget } from "@/lib/media/watch-context";
 import type { TmdbShowIngestPayload } from "@/lib/providers/tmdb/adapters";
 import { refreshShowEpisodesFromTmdb } from "@/lib/show/hydrate-show-episodes";
 import { normalizeTmdbId, watchDateToTimestamp } from "../action-utils";
@@ -151,38 +152,44 @@ export async function toggleEpisodeWatchedAction(
   showId: string,
   episodeId: string,
   watched: boolean,
-): Promise<void> {
+): Promise<WatchContextTarget | null> {
+  let target: WatchContextTarget | null = null;
+
   if (watched) {
-    await markMediaEpisodeWatched(showId, episodeId, {
+    const { watchActivity } = await markMediaEpisodeWatched(showId, episodeId, {
       source: "manual",
       watchedAt: new Date().toISOString(),
     });
+    target = { ids: [watchActivity.id], ...toWatchContext(watchActivity) };
   } else {
     await markMediaEpisodeUnwatched(showId, episodeId);
   }
 
   revalidateEpisodeState(showId, episodeId);
+  return target;
 }
 
 export async function markSeasonWatchedAction(
   showId: string,
   seasonNumber: number,
-): Promise<void> {
-  await markMediaSeasonWatched(showId, seasonNumber);
+): Promise<WatchContextTarget | null> {
+  const { watch } = await markMediaSeasonWatched(showId, seasonNumber);
   revalidateShowState(showId);
   revalidatePath(`/show/${showId}/episodes`);
+  return watch;
 }
 
 export async function addEpisodeWatchDateAction(
   showId: string,
   episodeId: string,
   watchedDate: string,
-): Promise<void> {
-  await addMediaEpisodeWatchDate(showId, episodeId, {
+): Promise<WatchContextTarget> {
+  const { watchActivity } = await addMediaEpisodeWatchDate(showId, episodeId, {
     source: "manual",
     watchedAt: watchDateToTimestamp(watchedDate),
   });
   revalidateEpisodeState(showId, episodeId);
+  return { ids: [watchActivity.id], ...toWatchContext(watchActivity) };
 }
 
 export async function deleteEpisodeWatchActivityAction(

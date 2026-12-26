@@ -11,6 +11,8 @@ import { CollapsibleSeason } from "@/components/show/collapsible-season";
 import { episodeDomId, SeasonPill } from "@/components/show/season-pill";
 import { MediaInfoPanel } from "@/components/media/media-info-panel";
 import { SeasonRatingSheet } from "@/components/show/show-state-actions";
+import { useWatchContext } from "@/components/watch/watch-context";
+import type { WatchContextTarget } from "@/lib/media/watch-context";
 import {
   AutoSyncFailedNotice,
   type RefreshResult,
@@ -18,6 +20,16 @@ import {
 import type { Episode, MediaStatus, MediaWatchActivity, Tag } from "@/lib/db/types";
 import { countShowProgress } from "@/lib/show/progress";
 import { formatDate } from "@/lib/media/format";
+
+type ToggleEpisodeWatched = (
+  showId: string,
+  episodeId: string,
+  watched: boolean,
+) => Promise<WatchContextTarget | null>;
+type MarkSeasonWatched = (
+  showId: string,
+  seasonNumber: number,
+) => Promise<WatchContextTarget | null>;
 
 type ShowEpisode = Episode & {
   watchActivity?: MediaWatchActivity[];
@@ -46,8 +58,8 @@ type EpisodeListShow = {
 
 type ShowEpisodeListViewProps = {
   autoSyncFailed?: boolean;
-  onToggleEpisodeWatched: (showId: string, episodeId: string, watched: boolean) => Promise<void>;
-  onMarkSeasonWatched: (showId: string, seasonNumber: number) => Promise<void>;
+  onToggleEpisodeWatched: ToggleEpisodeWatched;
+  onMarkSeasonWatched: MarkSeasonWatched;
   ratingPicker?: ReactNode;
   refreshFromTmdb?: () => Promise<RefreshResult>;
   show: EpisodeListShow;
@@ -279,18 +291,19 @@ function EpisodeWatchButton({
 }: {
   episodeId: string;
   isWatched: boolean;
-  onToggleEpisodeWatched: (showId: string, episodeId: string, watched: boolean) => Promise<void>;
+  onToggleEpisodeWatched: ToggleEpisodeWatched;
   showId: string;
 }) {
   const [isPending, startTransition] = useTransition();
   const [optimisticWatched, setOptimisticWatched] = useState(isWatched);
+  const { open } = useWatchContext();
 
   function toggle() {
     const nextWatched = !optimisticWatched;
     setOptimisticWatched(nextWatched);
     startTransition(async () => {
       try {
-        await onToggleEpisodeWatched(showId, episodeId, nextWatched);
+        open(await onToggleEpisodeWatched(showId, episodeId, nextWatched), "Today");
       } catch {
         setOptimisticWatched(!nextWatched);
       }
@@ -323,12 +336,13 @@ function SeasonWatchButton({
   showId,
   unwatchedCount,
 }: {
-  onMarkSeasonWatched: (showId: string, seasonNumber: number) => Promise<void>;
+  onMarkSeasonWatched: MarkSeasonWatched;
   seasonNumber: number;
   showId: string;
   unwatchedCount: number;
 }) {
   const [confirmOpen, setConfirmOpen] = useState(false);
+  const { open } = useWatchContext();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 
@@ -336,8 +350,9 @@ function SeasonWatchButton({
     setError(null);
     startTransition(async () => {
       try {
-        await onMarkSeasonWatched(showId, seasonNumber);
+        const watch = await onMarkSeasonWatched(showId, seasonNumber);
         setConfirmOpen(false);
+        open(watch, `Season ${seasonNumber}`);
       } catch {
         setError("Season was not saved. Try again.");
       }
@@ -399,7 +414,7 @@ function EpisodeRow({
   showId,
 }: {
   episode: ShowEpisode;
-  onToggleEpisodeWatched: (showId: string, episodeId: string, watched: boolean) => Promise<void>;
+  onToggleEpisodeWatched: ToggleEpisodeWatched;
   showId: string;
 }) {
   const isWatched = (episode.watchActivity?.length ?? 0) > 0;

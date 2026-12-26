@@ -541,6 +541,13 @@ Indexes:
 
 ## 6. Why This Data Model Matters
 
+### Watch context (companion and place)
+
+Each watch records whether it was with the companion and where (Home, Theatre, Flight, or unset).
+A sheet offers both right after marking watched and can be ignored. Movie watches start blank;
+episode watches copy the show's latest watch that has context. The line under a watch ("With Amele
+at Home") reopens the sheet. Trakt sync only inserts watches, so it never overwrites these fields.
+
 ### Watched status is not watch history
 If a user marks a movie as watched, that tells you current state.
 If a user watched the same movie twice, or wants accurate timeline stats, you need event rows.

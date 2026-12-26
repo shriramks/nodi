@@ -1,0 +1,44 @@
+export const watchPlaces = ["home", "theatre", "flight"] as const;
+
+export type WatchPlace = (typeof watchPlaces)[number];
+
+export type WatchContext = {
+  withCompanion: boolean;
+  place: WatchPlace | null;
+};
+
+/** The watches one card edits (several when a whole season is marked). */
+export type WatchContextTarget = WatchContext & { ids: string[] };
+
+export const emptyWatchContext: WatchContext = { withCompanion: false, place: null };
+
+export const watchPlaceLabels: Record<WatchPlace, string> = {
+  home: "Home",
+  theatre: "Theatre",
+  flight: "Flight",
+};
+
+export function toWatchContext(row: {
+  with_companion: boolean;
+  place: WatchPlace | null;
+}): WatchContext {
+  return { withCompanion: row.with_companion, place: row.place };
+}
+
+/** Sentence as [connector, value] pairs: "With Amele at Home", "On a Flight". */
+export function watchContextParts(
+  { withCompanion, place }: WatchContext,
+  companion: string,
+): Array<[string, string]> {
+  const parts: Array<[string, string]> = [];
+
+  if (withCompanion) parts.push(["With", companion]);
+
+  if (place) {
+    const connector = place === "flight" ? "on a" : "at";
+    const capitalised = connector.charAt(0).toUpperCase() + connector.slice(1);
+    parts.push([parts.length ? connector : capitalised, watchPlaceLabels[place]]);
+  }
+
+  return parts;
+}
