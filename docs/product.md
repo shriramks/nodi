@@ -681,12 +681,16 @@ Reason:
   brings a show back to the top; the first is the "Continue" card, the rest are rows with the next episode
 - opening it checks TMDB in the background for new episodes of every watching or done show not checked
   in the last day; a show marked done by hand returns when an episode airs after that
-- "Hide archived" is on by default; off, archived shows are listed and marked "Archived"
+- archived shows are hidden; the archive icon in the header lists them, marked "Archived"
 - in-progress shows also appear in Library; its watched view is `status in ('done', 'stopped', 'watching')`
+
+### Removing a show
+- a show added but with no watched episode offers Remove beside Mark Done and Archive; wishlisted,
+  done and archived shows offer Remove too
 
 ### Archive
 - "Archive" on a show (DB status `stopped`) hides it from Up Next and Library; both have a
-  "Hide archived" control, on by default (Library: a switch in the filter sheet)
+  control to bring archived shows into view (Up Next: header icon; Library: a filter-sheet switch)
 - only marking an episode watched in Nodi, or Unarchive, brings it back; Trakt Pull and episode
   refreshes never do
 - Trakt Push adds archived shows to Trakt's dropped list and removes the ones Nodi added once

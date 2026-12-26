@@ -146,10 +146,13 @@ Page routes should normally start with `PageHeader` from `components/ui/section.
 
 ### Up Next
 
-- One screen, no tabs or type filter, shows only. Top to bottom: a 44px "Hide archived" pill
-  (`Archive` icon, accent when on), "Continue" hero card (backdrop, title, next episode, progress
-  bar), then "Also up next" (poster, title, next episode, 60px progress bar).
-- Archived rows, when shown, prefix the episode line with "Archived".
+- One screen, no tabs or type filter, shows only. Header actions: a 44px `Archive` icon button (grey;
+  accent on `bg-accent/10` while archived shows are listed) beside Settings. No filter pill.
+- "Continue" card: 16:9 backdrop, `p-4`, 20px semibold title, 13px next episode, progress bar, 11px
+  "N left".
+- "Also up next": divided rows, 48x72 poster, 17px title, 13px next episode, 11px "N left"; no
+  progress bar. Card and rows both open the next episode.
+- Archived shows, when listed, prefix "N left" with "Archived".
 - The new-episode check runs after the page is shown and has no indicator.
 - No movies on this screen: movies have no in-progress state.
 

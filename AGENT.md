@@ -132,7 +132,7 @@ files, then inspect only direct imports, direct callers, or the relevant route b
 ### Up Next
 
 - Route: `app/(shell)/watching/page.tsx`, titled "Up Next". Every show with an aired unwatched
-    episode; "Hide archived" (`?archived=show` turns it off). Archive = DB status `stopped`.
+    episode; archived hidden unless `?archived=show`. Archive = DB status `stopped`.
   - `listUpNextShows()` in `lib/db/queries/watching.ts`; pure logic in `watching-transforms.ts`.
   - New-episode check: `components/show/new-episode-check.tsx` -> `lib/show/refresh-tracked-shows.ts`.
   - Archive on Trakt: `lib/providers/trakt/dropped-shows.ts`.

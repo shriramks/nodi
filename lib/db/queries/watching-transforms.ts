@@ -64,6 +64,9 @@ export function buildWatchingShows({
       lastWatchedAt: row.last_watched_at,
       watchedEpisodeCount: episodes.filter((episode) => watchedEpisodeIds.has(episode.id)).length,
       totalEpisodeCount: episodes.length,
+      remainingEpisodeCount: episodes.filter(
+        (episode) => !watchedEpisodeIds.has(episode.id) && (episode.air_date === null || episode.air_date <= today),
+      ).length,
       nextEpisode: { id: next.id, seasonNumber: next.season_number, episodeNumber: next.episode_number, title: next.title },
     } satisfies WatchingShow];
   });

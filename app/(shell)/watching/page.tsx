@@ -26,21 +26,16 @@ export default async function UpNextPage({
   return (
     <main>
       <NewEpisodeCheck />
-      <PageHeader title="Up Next" className="pb-3" action={<SettingsSheet />} />
-
-      <Link
-        href={hideArchived ? "/watching?archived=show" : "/watching"}
-        replace
-        aria-pressed={hideArchived}
-        role="button"
-        className={[
-          "mb-4 inline-flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-[13px] active:opacity-70",
-          hideArchived ? "border-accent/40 font-semibold text-accent" : "border-border text-text-2",
-        ].join(" ")}
-      >
-        <Archive aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
-        Hide archived
-      </Link>
+      <PageHeader
+        title="Up Next"
+        className="pb-3"
+        action={
+          <div className="flex items-center gap-1">
+            <ArchivedToggle showArchived={!hideArchived} />
+            <SettingsSheet />
+          </div>
+        }
+      />
 
       {hero ? (
         <>
@@ -52,7 +47,7 @@ export default async function UpNextPage({
           {others.length > 0 && (
             <Section className="pb-5">
               <SectionHeader>Also up next</SectionHeader>
-              <div>
+              <div className="divide-y divide-divider">
                 {others.map((show) => (
                   <ShowRow key={show.id} show={show} />
                 ))}
@@ -69,10 +64,36 @@ export default async function UpNextPage({
   );
 }
 
+// Grey while archived shows are hidden (the default), accent while they are listed.
+function ArchivedToggle({ showArchived }: { showArchived: boolean }) {
+  return (
+    <Link
+      href={showArchived ? "/watching" : "/watching?archived=show"}
+      replace
+      role="button"
+      aria-label="Show archived"
+      aria-pressed={showArchived}
+      className={`flex size-11 items-center justify-center rounded-full active:bg-tap-active ${
+        showArchived ? "bg-accent/10 text-accent" : "text-text-2"
+      }`}
+    >
+      <Archive aria-hidden="true" className="h-5 w-5" strokeWidth={2.2} />
+    </Link>
+  );
+}
+
+function episodeHref(show: WatchingShow) {
+  return `/show/${show.id}/episode/${show.nextEpisode.id}`;
+}
+
 function episodeLabel(show: WatchingShow) {
   const next = show.nextEpisode;
-  const label = `S${next.seasonNumber} · E${next.episodeNumber} — ${next.title}`;
-  return show.isArchived ? `Archived · ${label}` : label;
+  return `S${next.seasonNumber} · E${next.episodeNumber} · ${next.title}`;
+}
+
+function remainingLabel(show: WatchingShow) {
+  const left = `${show.remainingEpisodeCount} left`;
+  return show.isArchived ? `Archived · ${left}` : left;
 }
 
 function progressPercent(show: WatchingShow) {
@@ -81,11 +102,9 @@ function progressPercent(show: WatchingShow) {
 }
 
 function HeroCard({ show }: { show: WatchingShow }) {
-  const href = `/show/${show.id}/episode/${show.nextEpisode.id}`;
-
   return (
-    <Link href={href} className="block overflow-hidden rounded-2xl bg-surface active:opacity-70">
-      <div className="relative h-[150px] bg-surface-muted">
+    <Link href={episodeHref(show)} className="block overflow-hidden rounded-2xl bg-surface active:opacity-70">
+      <div className="relative aspect-video bg-surface-muted">
         {show.backdropPath ? (
           <Image
             alt=""
@@ -99,10 +118,13 @@ function HeroCard({ show }: { show: WatchingShow }) {
           </div>
         )}
       </div>
-      <div className="p-3.5">
-        <p className="truncate text-[18px] font-bold leading-[1.2]">{show.title}</p>
-        <p className="mb-2.5 mt-0.5 truncate text-[13px] text-text-2">{episodeLabel(show)}</p>
-        <ProgressBar percent={progressPercent(show)} />
+      <div className="p-4">
+        <p className="truncate text-[20px] font-semibold leading-[1.2]">{show.title}</p>
+        <p className="mb-3 mt-1 truncate text-[13px] text-text-2">{episodeLabel(show)}</p>
+        <div className="h-1 overflow-hidden rounded-full bg-divider">
+          <div className="h-full rounded-full bg-accent" style={{ width: `${progressPercent(show)}%` }} />
+        </div>
+        <p className="tabnum mt-2 text-[11px] text-text-muted">{remainingLabel(show)}</p>
       </div>
     </Link>
   );
@@ -110,8 +132,8 @@ function HeroCard({ show }: { show: WatchingShow }) {
 
 function ShowRow({ show }: { show: WatchingShow }) {
   return (
-    <Link href={`/show/${show.id}/episodes`} className="flex min-h-12 items-center gap-3 py-2 active:opacity-70">
-      <div className="relative flex h-[54px] w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-muted">
+    <Link href={episodeHref(show)} className="flex items-center gap-3 py-3 active:opacity-70">
+      <div className="relative flex h-[72px] w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-muted">
         {show.posterPath ? (
           <Image
             alt=""
@@ -124,20 +146,10 @@ function ShowRow({ show }: { show: WatchingShow }) {
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <p className="truncate text-[15px] font-semibold">{show.title}</p>
-        <p className="tabnum mt-0.5 truncate text-[12px] text-text-2">
-          {episodeLabel(show)}
-        </p>
-        <ProgressBar percent={progressPercent(show)} className="mt-1.5 w-[60px]" />
+        <p className="truncate text-[17px] font-semibold">{show.title}</p>
+        <p className="mt-1 truncate text-[13px] text-text-2">{episodeLabel(show)}</p>
+        <p className="tabnum mt-1 text-[11px] text-text-muted">{remainingLabel(show)}</p>
       </div>
     </Link>
-  );
-}
-
-function ProgressBar({ percent, className = "" }: { percent: number; className?: string }) {
-  return (
-    <div className={`h-1 overflow-hidden rounded-full bg-divider ${className}`}>
-      <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
-    </div>
   );
 }

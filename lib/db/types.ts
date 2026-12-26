@@ -867,6 +867,7 @@ export type WatchingShow = {
   backdropPath: string | null;
   lastWatchedAt: string | null;
   watchedEpisodeCount: number;
+  remainingEpisodeCount: number;
   totalEpisodeCount: number;
   nextEpisode: {
     id: string;

@@ -58,6 +58,7 @@ export default async function ShowDetailPage({ params }: ShowDetailPageProps) {
       actions={
         <LocalShowStateActions
           addToWishlist={addShowToWishlistAction.bind(null, show.id)}
+          hasWatches={show.seasons.some((season) => season.episodes.some((episode) => episode.watchActivity.length > 0))}
           markDone={markShowDoneAction.bind(null, show.id)}
           markStopped={markShowStoppedAction.bind(null, show.id)}
           removeFromLibrary={removeShowFromLibraryAction.bind(null, show.id)}

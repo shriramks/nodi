@@ -66,6 +66,7 @@ export type RefreshResult = { ok: true } | { ok: false; message: string };
 
 export function LocalShowStateActions({
   addToWishlist,
+  hasWatches,
   markDone,
   markStopped,
   removeFromLibrary,
@@ -74,6 +75,7 @@ export function LocalShowStateActions({
   status,
 }: {
   addToWishlist: () => Promise<void>;
+  hasWatches: boolean;
   markDone: () => Promise<void>;
   markStopped: () => Promise<void>;
   removeFromLibrary: () => Promise<void>;
@@ -103,7 +105,7 @@ export function LocalShowStateActions({
   // |-----------|-------------------|--------------|
   // | null      | Add to Library    | + Wishlist   |
   // | wishlist  | Add to Library    | Remove       |
-  // | watching  | Mark Done         | Archive      |
+  // | watching  | Mark Done         | Archive      |  plus Remove while nothing is watched
   // | done      | Resume            | Remove       |
   // | stopped   | Unarchive         | Remove       |
 
@@ -175,6 +177,9 @@ export function LocalShowStateActions({
       <div className="flex gap-3">
         {renderBtn(left)}
         {renderBtn(right)}
+        {status === "watching" && !hasWatches
+          ? renderBtn({ key: "remove", label: "Remove", style: "danger" })
+          : null}
       </div>
       {error ? <p className="text-[13px] text-unsynced">{error}</p> : null}
     </div>

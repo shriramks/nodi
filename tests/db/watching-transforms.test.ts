@@ -34,6 +34,7 @@ describe("buildWatchingShows", () => {
     expect(result.nextEpisode?.id).toBe("e2");
     expect(result.watchedEpisodeCount).toBe(1);
     expect(result.totalEpisodeCount).toBe(3);
+    expect(result.remainingEpisodeCount).toBe(2);
   });
 
   it("ignores specials for the next episode and progress", () => {
