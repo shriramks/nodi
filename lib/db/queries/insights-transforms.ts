@@ -18,7 +18,7 @@ const weekdayLabels = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "
 
 type DatedRow = { row: MediaStatsWatchRow; ts: number };
 
-export type SeasonEpisodeRow = { id: string; show_id: string; season_number: number };
+export type SeasonEpisodeCount = { show_id: string; season_number: number; episode_count: number };
 
 // A season counts as one title once every episode in it has been watched; `ts` is when the last
 // episode was first watched.
@@ -26,14 +26,14 @@ type CompletedSeason = { showId: string; ts: number };
 
 export function buildInsights({
   watchRows,
-  seasonEpisodes,
+  seasonCounts,
   tagRows,
   ratingRows,
   companionTag,
   now = new Date(),
 }: {
   watchRows: MediaStatsWatchRow[];
-  seasonEpisodes: SeasonEpisodeRow[];
+  seasonCounts: SeasonEpisodeCount[];
   tagRows: MediaStatsTagRow[];
   ratingRows: MediaStatsRatingRow[];
   companionTag: string;
@@ -41,7 +41,7 @@ export function buildInsights({
 }): Insights {
   const companionIds = companionMediaIds(tagRows, companionTag);
   const datedRows = datedWatchRows(watchRows);
-  const seasons = completedSeasons(datedRows, seasonEpisodes);
+  const seasons = completedSeasons(datedRows, seasonCounts);
   const ratings = new Map<string, number>();
   for (const row of ratingRows) {
     if (row.personal_rating !== null) ratings.set(row.media_id, row.personal_rating);
@@ -82,7 +82,7 @@ export function buildInsights({
   };
 }
 
-function companionMediaIds(tagRows: MediaStatsTagRow[], companionTag: string) {
+export function companionMediaIds(tagRows: MediaStatsTagRow[], companionTag: string) {
   const target = companionTag.trim().toLowerCase();
   const ids = new Set<string>();
   for (const row of tagRows) {
@@ -104,25 +104,23 @@ function rowsInWindow(rows: DatedRow[], window: { start: number; end: number }) 
   return rows.filter(({ ts }) => ts >= window.start && ts < window.end);
 }
 
-function completedSeasons(rows: DatedRow[], seasonEpisodes: SeasonEpisodeRow[]): CompletedSeason[] {
-  const firstWatched = new Map<string, number>();
+function completedSeasons(rows: DatedRow[], seasonCounts: SeasonEpisodeCount[]): CompletedSeason[] {
+  const firstWatched = new Map<string, Map<string, number>>();
   for (const { row, ts } of rows) {
-    if (!row.episode_id) continue;
-    const existing = firstWatched.get(row.episode_id);
-    if (existing === undefined || ts < existing) firstWatched.set(row.episode_id, ts);
+    const seasonNumber = row.episodes?.season_number;
+    if (!row.episode_id || seasonNumber === undefined) continue;
+    const key = `${row.media_id}:${seasonNumber}`;
+    const episodes = firstWatched.get(key) ?? new Map<string, number>();
+    const existing = episodes.get(row.episode_id);
+    if (existing === undefined || ts < existing) episodes.set(row.episode_id, ts);
+    firstWatched.set(key, episodes);
   }
 
-  const seasons = new Map<string, { showId: string; ts: number; complete: boolean }>();
-  for (const episode of seasonEpisodes) {
-    const key = `${episode.show_id}:${episode.season_number}`;
-    const season = seasons.get(key) ?? { showId: episode.show_id, ts: 0, complete: true };
-    const watchedAt = firstWatched.get(episode.id);
-    if (watchedAt === undefined) season.complete = false;
-    else season.ts = Math.max(season.ts, watchedAt);
-    seasons.set(key, season);
-  }
-
-  return Array.from(seasons.values()).filter((season) => season.complete);
+  return seasonCounts.flatMap(({ show_id, season_number, episode_count }) => {
+    const episodes = firstWatched.get(`${show_id}:${season_number}`);
+    if (!episodes || episodes.size < episode_count) return [];
+    return [{ showId: show_id, ts: Math.max(...episodes.values()) }];
+  });
 }
 
 function seasonsIn(
@@ -246,17 +244,22 @@ function topKey(map: Map<number, number>, tie: "first" | "last"): number | null 
   return best;
 }
 
+// Start of the older of the two months `buildCompanionMonth` compares.
+export function companionMonthStart(now: Date) {
+  return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 2, 1));
+}
+
 // "Last month" is the previous calendar month, compared with the month before it.
 export function buildCompanionMonth({
   watchRows,
-  seasonEpisodes,
+  seasonCounts,
   tagRows,
   ratingRows,
   companionTag,
   now = new Date(),
 }: {
   watchRows: MediaStatsWatchRow[];
-  seasonEpisodes: SeasonEpisodeRow[];
+  seasonCounts: SeasonEpisodeCount[];
   tagRows: MediaStatsTagRow[];
   ratingRows: MediaStatsRatingRow[];
   companionTag: string;
@@ -264,7 +267,7 @@ export function buildCompanionMonth({
 }): CompanionMonth {
   const companionIds = companionMediaIds(tagRows, companionTag);
   const datedRows = datedWatchRows(watchRows);
-  const seasons = completedSeasons(datedRows, seasonEpisodes);
+  const seasons = completedSeasons(datedRows, seasonCounts);
   const ratings = new Map<string, number>();
   for (const row of ratingRows) {
     if (row.personal_rating !== null) ratings.set(row.media_id, row.personal_rating);
@@ -273,7 +276,7 @@ export function buildCompanionMonth({
   const year = now.getUTCFullYear();
   const month = now.getUTCMonth();
   const last = { start: Date.UTC(year, month - 1, 1), end: Date.UTC(year, month, 1) };
-  const previous = { start: Date.UTC(year, month - 2, 1), end: last.start };
+  const previous = { start: companionMonthStart(now).getTime(), end: last.start };
 
   const lastRows = rowsInWindow(datedRows, last);
   const withLast = lastRows.filter(({ row }) => companionIds.has(row.media_id));

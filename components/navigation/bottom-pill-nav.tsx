@@ -1,7 +1,7 @@
 "use client";
 
 import { BarChart2, Bookmark, Play, Plus } from "lucide-react";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { RetroTvIcon } from "@/components/icons/retro-tv";
@@ -18,6 +18,12 @@ const addHref = "/search";
 // own back button instead.
 const navRoutes = new Set([...tabs.map((tab) => tab.href), addHref]);
 const collapseThreshold = 20;
+
+// Marks its link while the destination is still loading, so the tapped tab highlights at once.
+function PendingMarker() {
+  const { pending } = useLinkStatus();
+  return pending ? <span data-pending hidden /> : null;
+}
 
 export function BottomPillNav() {
   const pathname = usePathname();
@@ -55,7 +61,7 @@ export function BottomPillNav() {
 
   return (
     <nav
-      className="fixed inset-x-0 z-50 px-4"
+      className="group/nav fixed inset-x-0 z-50 px-4"
       style={{ bottom: "env(safe-area-inset-bottom)" }}
     >
       <div
@@ -89,11 +95,15 @@ export function BottomPillNav() {
                     : collapsed
                       ? "w-[52px] flex-none px-0"
                       : "min-w-0 flex-1 px-2 py-2",
-                  isActive ? "bg-accent/10 text-accent" : "text-text-2 hover:bg-tap-active",
+                  isActive
+                    ? "bg-accent/10 text-accent group-has-[[data-pending]]/nav:bg-transparent"
+                    : "text-text-2 hover:bg-tap-active has-[[data-pending]]:bg-accent/10 has-[[data-pending]]:text-accent",
+                  "active:bg-tap-active",
                 ].join(" ")}
               >
                 <Icon aria-hidden="true" className="h-5 w-5 shrink-0" strokeWidth={2.2} />
                 <span className={collapsed ? "hidden" : "truncate"}>{item.label}</span>
+                <PendingMarker />
               </Link>
             );
           })}
@@ -104,7 +114,7 @@ export function BottomPillNav() {
           aria-label="Add a movie or show"
           aria-current={isAddActive ? "page" : undefined}
           className={[
-            "flex shrink-0 items-center justify-center rounded-full transition-all duration-200",
+            "flex shrink-0 items-center justify-center rounded-full transition-all duration-200 active:opacity-70",
             collapsed
               ? "h-11 w-11 bg-transparent text-accent"
               : "h-[60px] w-[60px] bg-accent text-black shadow-[0_8px_20px_rgba(0,0,0,0.22)]",

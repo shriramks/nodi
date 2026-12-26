@@ -2,13 +2,13 @@ import "server-only";
 
 import { throwDatabaseError } from "@/lib/db/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { buildInsights, type SeasonEpisodeRow } from "./insights-transforms";
+import { buildInsights, type SeasonEpisodeCount } from "./insights-transforms";
 import { buildMediaLibraryStats, type MediaStatsWatchRow } from "./stats-transforms";
 import { getMediaStatsInput } from "./media";
 import type { MediaTypeFilter } from "@/lib/db/types";
 
 const defaultCompanionTag = "amele";
-const episodePageSize = 1000;
+const countPageSize = 1000;
 const showIdChunkSize = 100;
 
 export function getCompanionTagName() {
@@ -33,42 +33,46 @@ export async function getLibraryStats(
   );
 }
 
-// Every episode of every show that has a watch event, so a season can be judged complete.
-export async function listSeasonEpisodes(watchRows: MediaStatsWatchRow[]) {
-  const showIds = Array.from(
-    new Set(watchRows.filter((row) => row.media_items?.type === "show").map((row) => row.media_id)),
-  );
+// Episode totals per season, so a season can be judged complete without loading its episodes.
+export async function listSeasonEpisodeCounts(showIds: string[]) {
   const supabase = await createSupabaseServerClient();
-  const rows: SeasonEpisodeRow[] = [];
+  const rows: SeasonEpisodeCount[] = [];
 
   for (let start = 0; start < showIds.length; start += showIdChunkSize) {
     const chunk = showIds.slice(start, start + showIdChunkSize);
 
-    for (let offset = 0; ; offset += episodePageSize) {
+    for (let offset = 0; ; offset += countPageSize) {
       const { data, error } = await supabase
-        .from("episodes")
-        .select("id, show_id, season_number")
+        .from("show_season_episode_counts")
+        .select("show_id, season_number, episode_count")
         .in("show_id", chunk)
-        .order("id", { ascending: true })
-        .range(offset, offset + episodePageSize - 1);
+        .order("show_id", { ascending: true })
+        .order("season_number", { ascending: true })
+        .range(offset, offset + countPageSize - 1);
 
       if (error) {
-        throwDatabaseError("Failed to load episodes for season completion.", error);
+        throwDatabaseError("Failed to load season episode counts.", error);
       }
 
-      const page = (data ?? []) as SeasonEpisodeRow[];
+      const page = (data ?? []) as SeasonEpisodeCount[];
       rows.push(...page);
-      if (page.length < episodePageSize) break;
+      if (page.length < countPageSize) break;
     }
   }
 
   return rows;
 }
 
+export function watchedShowIds(watchRows: MediaStatsWatchRow[]) {
+  return Array.from(
+    new Set(watchRows.filter((row) => row.media_items?.type === "show").map((row) => row.media_id)),
+  );
+}
+
 // One analytics load feeds both the all-time totals and the companion insights.
 export async function getInsightsPageData(type: MediaTypeFilter = "all") {
   const mediaStats = await getMediaStatsInput(type);
-  const seasonEpisodes = await listSeasonEpisodes(mediaStats.watchRows);
+  const seasonCounts = await listSeasonEpisodeCounts(watchedShowIds(mediaStats.watchRows));
 
   return {
     stats: buildMediaLibraryStats(
@@ -80,7 +84,7 @@ export async function getInsightsPageData(type: MediaTypeFilter = "all") {
     ),
     insights: buildInsights({
       watchRows: mediaStats.watchRows,
-      seasonEpisodes,
+      seasonCounts,
       tagRows: mediaStats.tagRows,
       ratingRows: mediaStats.ratingRows,
       companionTag: getCompanionTagName(),

@@ -593,7 +593,8 @@ For v1, online-first is fine. No offline mutation support is required.
 - `/insights` (`/stats` redirects here)
   - `type=all|movie|show`, default `all`
   - all-time totals come from `buildMediaLibraryStats`; companion habits and this-year numbers come
-    from `buildInsights` in `lib/db/queries/insights-transforms.ts`, both fed by one `getMediaStatsInput`
+    from `buildInsights` in `lib/db/queries/insights-transforms.ts`, both fed by one `getMediaStatsInput`; season completion reads
+    per-season totals from the `show_season_episode_counts` view
 
 ### Planned library routes
 

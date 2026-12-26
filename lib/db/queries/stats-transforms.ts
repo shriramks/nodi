@@ -65,7 +65,7 @@ export type MediaStatsWatchRow = {
         "id" | "type" | "runtime_minutes" | "original_language" | "primary_genre_name" | "release_year"
       > & { title?: string | null })
     | null;
-  episodes?: Pick<Episode, "runtime_minutes"> | null;
+  episodes?: (Pick<Episode, "runtime_minutes"> & { season_number?: number }) | null;
 };
 
 export type MediaStatsTagRow = Pick<UserMediaTag, "media_id"> & {

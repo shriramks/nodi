@@ -598,18 +598,20 @@ export async function listMediaWatchedLibrarySummaryRows(
   }
 }
 
-async function listMediaWatchActivityAnalyticsRowsForUser(
+// `since` is inclusive and `before` exclusive, both ISO timestamps.
+export async function listMediaWatchActivityAnalyticsRowsForUser(
   userId: string,
   type: MediaTypeFilter,
+  options: { since?: string; before?: string; mediaIds?: string[] } = {},
 ) {
   const supabase = await createSupabaseServerClient();
-  const rows: MediaWatchActivityAnalyticsRow[] = [];
 
-  for (let offset = 0; ; offset += mediaPageSize) {
+  async function loadPage(offset: number, count?: "exact") {
     let query = supabase
       .from("media_watch_activity")
       .select(
-        "id, media_id, episode_id, watched_at, media_items!inner(id, type, title, runtime_minutes, original_language, primary_genre_name, release_year), episodes(runtime_minutes)",
+        "id, media_id, episode_id, watched_at, media_items!inner(id, type, title, runtime_minutes, original_language, primary_genre_name, release_year), episodes(runtime_minutes, season_number)",
+        { count },
       )
       .eq("user_id", userId);
 
@@ -617,21 +619,29 @@ async function listMediaWatchActivityAnalyticsRowsForUser(
       query = query.eq("media_items.type", type);
     }
 
-    const { data, error } = await query
+    if (options.since) query = query.gte("watched_at", options.since);
+    if (options.before) query = query.lt("watched_at", options.before);
+    if (options.mediaIds) query = query.in("media_id", options.mediaIds);
+
+    const { data, error, count: total } = await query
       .order("watched_at", { ascending: true })
+      .order("id", { ascending: true })
       .range(offset, offset + mediaPageSize - 1);
 
     if (error) {
       throwDatabaseError("Failed to load media watch-activity analytics rows.", error);
     }
 
-    const page = (data ?? []) as unknown as MediaWatchActivityAnalyticsRow[];
-    rows.push(...page);
-
-    if (page.length < mediaPageSize) {
-      return rows;
-    }
+    return { rows: (data ?? []) as unknown as MediaWatchActivityAnalyticsRow[], total: total ?? 0 };
   }
+
+  // The first page reports the total, so the remaining pages can load in parallel.
+  const first = await loadPage(0, "exact");
+  const offsets: number[] = [];
+  for (let offset = mediaPageSize; offset < first.total; offset += mediaPageSize) offsets.push(offset);
+  const rest = await Promise.all(offsets.map((offset) => loadPage(offset)));
+
+  return [first, ...rest].flatMap((page) => page.rows);
 }
 
 async function listMediaStateAnalyticsRowsForUser(
@@ -671,7 +681,7 @@ async function listMediaStateAnalyticsRowsForUser(
   }
 }
 
-async function listMediaTagAnalyticsRowsForUser(
+export async function listMediaTagAnalyticsRowsForUser(
   userId: string,
   type: MediaTypeFilter,
 ) {
@@ -705,7 +715,7 @@ async function listMediaTagAnalyticsRowsForUser(
   }
 }
 
-async function listMediaRatingAnalyticsRowsForUser(
+export async function listMediaRatingAnalyticsRowsForUser(
   userId: string,
   type: MediaTypeFilter,
 ): Promise<MediaRatingAnalyticsRow[]> {

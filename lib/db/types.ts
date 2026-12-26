@@ -666,7 +666,12 @@ export type Database = {
         Relationships: [];
       };
     };
-    Views: Record<string, never>;
+    Views: {
+      show_season_episode_counts: {
+        Row: { show_id: string; season_number: number; episode_count: number };
+        Relationships: [];
+      };
+    };
     Functions: {
       list_media_library_movies_page: {
         Args: {

@@ -19,9 +19,9 @@ export const metadata: Metadata = {
 const maxShows = 3;
 
 export default async function WatchingPage() {
-  const { shows, companionMonth } = await getWatchingPageData();
+  const { shows, companionMonth } = await getWatchingPageData(maxShows);
   const companion = companionLabel(getCompanionTagName());
-  const [hero, ...others] = shows.slice(0, maxShows);
+  const [hero, ...others] = shows;
 
   return (
     <main>
@@ -75,7 +75,7 @@ function HeroCard({ show }: { show: WatchingShow }) {
   const href = show.nextEpisode ? `/show/${show.id}/episode/${show.nextEpisode.id}` : `/show/${show.id}/episodes`;
 
   return (
-    <Link href={href} className="block overflow-hidden rounded-2xl bg-surface">
+    <Link href={href} className="block overflow-hidden rounded-2xl bg-surface active:opacity-70">
       <div className="relative h-[150px] bg-surface-muted">
         {show.backdropPath ? (
           <Image
@@ -101,7 +101,7 @@ function HeroCard({ show }: { show: WatchingShow }) {
 
 function ShowRow({ show }: { show: WatchingShow }) {
   return (
-    <Link href={`/show/${show.id}/episodes`} className="flex min-h-12 items-center gap-3 py-2">
+    <Link href={`/show/${show.id}/episodes`} className="flex min-h-12 items-center gap-3 py-2 active:opacity-70">
       <div className="relative flex h-[54px] w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-muted">
         {show.posterPath ? (
           <Image

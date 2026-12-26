@@ -84,7 +84,7 @@ export function PosterCard({
   }
 
   return (
-    <Link href={href ?? `/movie/${movieId}`} className="group block" aria-label={title}>
+    <Link href={href ?? `/movie/${movieId}`} className="group block active:opacity-70" aria-label={title}>
       {poster}
     </Link>
   );

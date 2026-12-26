@@ -3,9 +3,13 @@ import "server-only";
 import { requireUser } from "@/lib/auth/server";
 import { throwDatabaseError } from "@/lib/db/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { buildCompanionMonth } from "./insights-transforms";
-import { getMediaStatsInput } from "./media";
-import { getCompanionTagName, listSeasonEpisodes } from "./stats";
+import { buildCompanionMonth, companionMediaIds, companionMonthStart } from "./insights-transforms";
+import {
+  listMediaRatingAnalyticsRowsForUser,
+  listMediaTagAnalyticsRowsForUser,
+  listMediaWatchActivityAnalyticsRowsForUser,
+} from "./media";
+import { getCompanionTagName, listSeasonEpisodeCounts, watchedShowIds } from "./stats";
 import {
   buildWatchingShows,
   type WatchingEpisodeRow,
@@ -14,24 +18,47 @@ import {
 
 const pageSize = 1000;
 
-// One load feeds the Now Watching screen: in-progress shows plus last month with the companion.
-export async function getWatchingPageData() {
-  const [shows, mediaStats] = await Promise.all([listWatchingShows(), getMediaStatsInput("all")]);
-  const seasonEpisodes = await listSeasonEpisodes(mediaStats.watchRows);
+// Loads only what Now Watching shows: the first `showLimit` shows and the last two months.
+export async function getWatchingPageData(showLimit: number) {
+  const [shows, companionMonth] = await Promise.all([
+    listWatchingShows(showLimit),
+    getCompanionMonth(new Date()),
+  ]);
 
-  return {
-    shows,
-    companionMonth: buildCompanionMonth({
-      watchRows: mediaStats.watchRows,
-      seasonEpisodes,
-      tagRows: mediaStats.tagRows,
-      ratingRows: mediaStats.ratingRows,
-      companionTag: getCompanionTagName(),
-    }),
-  };
+  return { shows, companionMonth };
 }
 
-async function listWatchingShows() {
+async function getCompanionMonth(now: Date) {
+  const user = await requireUser();
+  const since = companionMonthStart(now).toISOString();
+  const companionTag = getCompanionTagName();
+  const [recentRows, tagRows, ratingRows] = await Promise.all([
+    listMediaWatchActivityAnalyticsRowsForUser(user.id, "all", { since }),
+    listMediaTagAnalyticsRowsForUser(user.id, "all"),
+    listMediaRatingAnalyticsRowsForUser(user.id, "all"),
+  ]);
+
+  // A season finished in these months may have been started earlier.
+  const companionIds = companionMediaIds(tagRows, companionTag);
+  const showIds = watchedShowIds(recentRows).filter((id) => companionIds.has(id));
+  const [olderRows, seasonCounts] = await Promise.all([
+    showIds.length > 0
+      ? listMediaWatchActivityAnalyticsRowsForUser(user.id, "all", { before: since, mediaIds: showIds })
+      : [],
+    listSeasonEpisodeCounts(showIds),
+  ]);
+
+  return buildCompanionMonth({
+    watchRows: [...olderRows, ...recentRows],
+    seasonCounts,
+    tagRows,
+    ratingRows,
+    companionTag,
+    now,
+  });
+}
+
+async function listWatchingShows(limit: number) {
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
 
@@ -40,7 +67,9 @@ async function listWatchingShows() {
     .select("media_id, last_watched_at, media_items!inner(id, type, title, poster_path, backdrop_path)")
     .eq("user_id", user.id)
     .eq("status", "watching")
-    .eq("media_items.type", "show");
+    .eq("media_items.type", "show")
+    .order("last_watched_at", { ascending: false, nullsFirst: false })
+    .limit(limit);
 
   if (error) {
     throwDatabaseError("Failed to load shows in progress.", error);

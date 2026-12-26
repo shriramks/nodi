@@ -229,3 +229,7 @@ Client-safe env vars:
 Practical rule:
 - user-facing reads and writes should run in user auth context
 - metadata ingestion and scheduled sync should run through server-side privileged access
+
+`supabase/migrations/20261226120000_add_show_season_episode_counts.sql` adds the
+`show_season_episode_counts` view (`security_invoker`, so `episodes` RLS applies). `/insights` and
+`/watching` read it to judge season completion instead of loading every episode row.

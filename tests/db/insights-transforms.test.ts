@@ -20,6 +20,7 @@ function watch(
     releaseYear?: number | null;
     episodeId?: string;
     episodeRuntime?: number;
+    season?: number;
   } = {},
 ): MediaStatsWatchRow {
   return {
@@ -36,7 +37,9 @@ function watch(
       primary_genre_name: null,
       release_year: options.releaseYear === undefined ? 2015 : options.releaseYear,
     },
-    episodes: options.episodeRuntime ? { runtime_minutes: options.episodeRuntime } : null,
+    episodes: options.episodeId
+      ? { runtime_minutes: options.episodeRuntime ?? null, season_number: options.season ?? 1 }
+      : null,
   };
 }
 
@@ -53,10 +56,7 @@ const rating = (mediaId: string, value: number): MediaStatsRatingRow => ({
 describe("buildInsights", () => {
   it("splits this year into with and without the companion, counting titles not episodes", () => {
     const insights = buildInsights({
-      seasonEpisodes: [
-        { id: "e1", show_id: "show-a", season_number: 1 },
-        { id: "e2", show_id: "show-a", season_number: 1 },
-      ],
+      seasonCounts: [{ show_id: "show-a", season_number: 1, episode_count: 2 }],
       watchRows: [
         watch("1", "movie-a", "2026-03-01T20:00:00Z", { runtime: 120 }),
         watch("2", "movie-b", "2026-04-01T20:00:00Z", { runtime: 90 }),
@@ -79,16 +79,13 @@ describe("buildInsights", () => {
       watchRows: [
         watch("1", "show-a", "2026-05-01T20:00:00Z", { type: "show", episodeId: "a1", episodeRuntime: 40 }),
         watch("2", "show-a", "2026-05-02T20:00:00Z", { type: "show", episodeId: "a2", episodeRuntime: 40 }),
-        watch("3", "show-a", "2026-06-01T20:00:00Z", { type: "show", episodeId: "a3", episodeRuntime: 40 }),
+        watch("3", "show-a", "2026-06-01T20:00:00Z", { type: "show", episodeId: "a3", episodeRuntime: 40, season: 2 }),
         watch("4", "show-b", "2026-05-03T20:00:00Z", { type: "show", episodeId: "b1", episodeRuntime: 30 }),
       ],
-      seasonEpisodes: [
-        { id: "a1", show_id: "show-a", season_number: 1 },
-        { id: "a2", show_id: "show-a", season_number: 1 },
-        { id: "a3", show_id: "show-a", season_number: 2 },
-        { id: "a4", show_id: "show-a", season_number: 2 },
-        { id: "b1", show_id: "show-b", season_number: 1 },
-        { id: "b2", show_id: "show-b", season_number: 1 },
+      seasonCounts: [
+        { show_id: "show-a", season_number: 1, episode_count: 2 },
+        { show_id: "show-a", season_number: 2, episode_count: 2 },
+        { show_id: "show-b", season_number: 1, episode_count: 2 },
       ],
       tagRows: [amele("show-a"), amele("show-b")],
       ratingRows: [],
@@ -102,7 +99,7 @@ describe("buildInsights", () => {
 
   it("matches the companion tag case-insensitively and ignores other tags", () => {
     const insights = buildInsights({
-      seasonEpisodes: [],
+      seasonCounts: [],
       watchRows: [watch("1", "movie-a", "2026-03-01T20:00:00Z")],
       tagRows: [{ media_id: "movie-a", tags: { id: "t", name: " AMELE " } }],
       ratingRows: [],
@@ -112,7 +109,7 @@ describe("buildInsights", () => {
     expect(insights.hasCompanionData).toBe(true);
 
     const none = buildInsights({
-      seasonEpisodes: [],
+      seasonCounts: [],
       watchRows: [watch("1", "movie-a", "2026-03-01T20:00:00Z")],
       tagRows: [{ media_id: "movie-a", tags: { id: "t", name: "Noir" } }],
       ratingRows: [],
@@ -124,7 +121,7 @@ describe("buildInsights", () => {
 
   it("compares against the same span of last year", () => {
     const insights = buildInsights({
-      seasonEpisodes: [],
+      seasonCounts: [],
       watchRows: [
         watch("1", "movie-a", "2026-01-15T20:00:00Z", { runtime: 100 }),
         watch("2", "movie-b", "2025-02-15T20:00:00Z", { runtime: 110 }),
@@ -143,7 +140,7 @@ describe("buildInsights", () => {
 
   it("picks highest and lowest rated, preferring the most recent on ties", () => {
     const insights = buildInsights({
-      seasonEpisodes: [],
+      seasonCounts: [],
       watchRows: [
         watch("1", "a", "2026-01-01T20:00:00Z", { title: "Alpha" }),
         watch("2", "b", "2026-02-01T20:00:00Z", { title: "Beta" }),
@@ -165,7 +162,7 @@ describe("buildInsights", () => {
 
   it("hides the lowest-rated title when it is the only rated one", () => {
     const insights = buildInsights({
-      seasonEpisodes: [],
+      seasonCounts: [],
       watchRows: [watch("1", "a", "2026-01-01T20:00:00Z", { title: "Alpha" })],
       tagRows: [amele("a")],
       ratingRows: [rating("a", 7)],
@@ -179,7 +176,7 @@ describe("buildInsights", () => {
 
   it("returns empty ratings when nothing watched with the companion is rated", () => {
     const insights = buildInsights({
-      seasonEpisodes: [],
+      seasonCounts: [],
       watchRows: [watch("1", "a", "2026-01-01T20:00:00Z")],
       tagRows: [amele("a")],
       ratingRows: [],
@@ -194,7 +191,7 @@ describe("buildInsights", () => {
 
   it("derives habits from companion titles only", () => {
     const insights = buildInsights({
-      seasonEpisodes: [],
+      seasonCounts: [],
       watchRows: [
         // 2023-10-01 is a Sunday.
         watch("1", "a", "2023-10-01T20:00:00Z", { releaseYear: 2012 }),
@@ -218,7 +215,7 @@ describe("buildInsights", () => {
 
   it("hides the quietest month when it is the busiest month", () => {
     const insights = buildInsights({
-      seasonEpisodes: [],
+      seasonCounts: [],
       watchRows: [watch("1", "a", "2024-02-04T20:00:00Z")],
       tagRows: [amele("a")],
       ratingRows: [],
@@ -234,7 +231,7 @@ describe("buildInsights", () => {
 describe("buildCompanionMonth", () => {
   it("compares the previous calendar month with the one before it", () => {
     const month = buildCompanionMonth({
-      seasonEpisodes: [],
+      seasonCounts: [],
       watchRows: [
         watch("1", "movie-a", "2026-09-05T20:00:00Z", { runtime: 100 }),
         watch("2", "movie-b", "2026-09-12T20:00:00Z", { runtime: 120 }),
@@ -258,7 +255,7 @@ describe("buildCompanionMonth", () => {
 
   it("rolls over the year boundary in January", () => {
     const month = buildCompanionMonth({
-      seasonEpisodes: [],
+      seasonCounts: [],
       watchRows: [watch("1", "movie-a", "2025-12-10T20:00:00Z")],
       tagRows: [amele("movie-a")],
       ratingRows: [],
@@ -273,7 +270,7 @@ describe("buildCompanionMonth", () => {
 
   it("returns empty totals when nothing was watched together", () => {
     const month = buildCompanionMonth({
-      seasonEpisodes: [],
+      seasonCounts: [],
       watchRows: [watch("1", "movie-a", "2026-09-05T20:00:00Z")],
       tagRows: [],
       ratingRows: [],
