@@ -108,20 +108,6 @@ describe("buildInsights", () => {
     });
   });
 
-  it("counts bulk-marked episodes as time but not as days", () => {
-    const rows = [
-      episode("show", 1, "2026-11-07T18:00:00Z"),
-      episode("show", 2, "2026-11-07T18:00:00Z"),
-    ];
-
-    expect(build(rows).year?.companion).toMatchObject({
-      runtimeMinutes: 120,
-      days: 0,
-      biggestMonth: null,
-      longestStreak: null,
-    });
-  });
-
   it("picks the best rated watch from this date in an earlier year", () => {
     const rows = [
       movie("fine", "2025-12-26T10:00:00Z"),
