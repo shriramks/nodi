@@ -700,7 +700,8 @@ Reason:
 ### Insights (formerly Stats)
 - top to bottom: All-time, one selected year, On this day; no type filter
 - All-time: total watched time, with one stacked bar splitting movies and shows (time and count)
-- one bar per year with a watch, newest first, by time watched; tapping a bar picks the year
+- one bar per year with a watch, newest first, by time watched; heights are relative to the years on screen; tapping a bar picks
+  the year
 - the picked year's time over artwork from its top favourite (else the latest watch), and how much
   more or less than the year before (the current year against the same dates of last year)
 - favourites of the year: the three highest-rated titles watched that year, ties to the most recent

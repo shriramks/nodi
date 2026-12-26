@@ -5,10 +5,11 @@ import Link from "next/link";
 
 import { getCompanionTagName, getInsightsPageData } from "@/lib/db/queries";
 import type { Insights, InsightsTitle, InsightsYear, LibraryStats } from "@/lib/db/types";
+import { YearBars } from "@/components/insights/year-bars";
 import { PosterCard } from "@/components/movie/poster-card";
 import { SettingsSheet } from "@/components/settings/settings-sheet";
 import { InsightRow, InsightRows } from "@/components/ui/insight-row";
-import { PageHeader, Section, SectionHeader, SectionScrollBleed } from "@/components/ui/section";
+import { PageHeader, Section, SectionHeader } from "@/components/ui/section";
 import { companionLabel, formatDaysHours, formatRuntime } from "@/lib/media/format";
 import { tmdbImage } from "@/lib/providers/tmdb/images";
 
@@ -113,43 +114,6 @@ function AllTime({ stats }: { stats: LibraryStats }) {
         ))}
       </ul>
     </section>
-  );
-}
-
-// One bar per year, newest first; tapping a bar picks the year.
-function YearBars({ years, selected }: { years: Insights["years"]; selected: number }) {
-  const most = Math.max(1, ...years.map((item) => item.runtimeMinutes));
-
-  return (
-    <SectionScrollBleed>
-      <nav aria-label="Year" className="flex items-end gap-2">
-        {years.map(({ year, runtimeMinutes }) => {
-          const isSelected = year === selected;
-
-          return (
-            <Link
-              key={year}
-              href={`/insights?year=${year}`}
-              replace
-              scroll={false}
-              aria-current={isSelected ? "page" : undefined}
-              className={[
-                "tabnum flex min-w-16 flex-1 flex-col items-center gap-1 text-[11px] active:opacity-70",
-                isSelected ? "font-semibold text-foreground" : "text-text-2",
-              ].join(" ")}
-            >
-              <span className="whitespace-nowrap">{formatDaysHours(runtimeMinutes)}</span>
-              <span
-                aria-hidden="true"
-                className={`w-full rounded-lg ${isSelected ? "bg-accent" : "bg-surface-muted"}`}
-                style={{ height: Math.max(8, Math.round((runtimeMinutes / most) * 72)) }}
-              />
-              <span>{year}</span>
-            </Link>
-          );
-        })}
-      </nav>
-    </SectionScrollBleed>
   );
 }
 
