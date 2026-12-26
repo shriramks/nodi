@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/lib/auth/server";
 import { createSyncEvent } from "@/lib/db/mutations";
 import { getErrorMessage, isAppError } from "@/lib/errors";
 import { syncContextLists } from "@/lib/providers/trakt/context-lists";
+import { syncDroppedShows } from "@/lib/providers/trakt/dropped-shows";
 import { isTraktSyncControlError, pushTraktSync } from "@/lib/providers/trakt/sync";
 import {
   checkRateLimit,
@@ -43,6 +44,10 @@ export async function POST(request: NextRequest) {
     const listErrors = await syncContextLists(request.nextUrl.origin).catch((error) => [
       `Watch lists: ${getErrorMessage(error)}`,
     ]);
+    await syncDroppedShows(request.nextUrl.origin).catch((error) => {
+      console.error("[push] dropped list failed", error);
+      listErrors.push(`Dropped list: ${getErrorMessage(error)}`);
+    });
 
     return NextResponse.json({ ...result, listErrors });
   } catch (error) {

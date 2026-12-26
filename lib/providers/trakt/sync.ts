@@ -3398,7 +3398,10 @@ function planPullUserMediaWrites({
       lastWatchedAt: latestTimestamp(existingDraft?.lastWatchedAt, watchedAt),
       mediaId,
       personalRating: existingDraft?.personalRating ?? null,
-      status: existingDraft?.status === "done" ? "done" : "watching",
+      status:
+        existingDraft?.status === "done" || existingDraft?.status === "stopped"
+          ? existingDraft.status
+          : "watching",
       watchlistedAt: null,
     });
     newestWatchedAt = latestTimestamp(newestWatchedAt, watchedAt);

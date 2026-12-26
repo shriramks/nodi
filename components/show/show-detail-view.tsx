@@ -231,7 +231,7 @@ function resolveShowStatus(show: DetailShow): MediaStatus | null {
 function statusLabelFor(status: MediaStatus) {
   if (status === "wishlist") return "Wishlist";
   if (status === "done") return "Done";
-  if (status === "stopped") return "Stopped";
+  if (status === "stopped") return "Archived";
   return "Watching";
 }
 

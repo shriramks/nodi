@@ -108,6 +108,7 @@ export type MovieLibraryActiveFilters = {
   ratingVal: number | null;
   year?: string;
   month?: string;
+  includeArchived?: boolean;
 };
 
 export type MovieLibraryFilterOptions = {
@@ -152,6 +153,7 @@ export function LibraryGrid({
   const [draftTimeMode, setDraftTimeMode] = useState<TimeMode>(activeFilters.month ? "month" : "year");
   const [draftYear, setDraftYear] = useState<string | undefined>(activeFilters.year ?? yearFromMonth(activeFilters.month));
   const [draftMonth, setDraftMonth] = useState<string | undefined>(activeFilters.month);
+  const [draftIncludeArchived, setDraftIncludeArchived] = useState(activeFilters.includeArchived ?? false);
   const [movies, setMovies] = useState(initialPage.movies);
   const [totalCount, setTotalCount] = useState(initialPage.totalCount);
   const [nextOffset, setNextOffset] = useState(initialPage.nextOffset);
@@ -404,7 +406,7 @@ export function LibraryGrid({
     router.push(pathname);
   }
 
-  function removeActiveFilter(kind: "genre" | "language" | "tag" | "rating" | "date", value?: string) {
+  function removeActiveFilter(kind: "genre" | "language" | "tag" | "rating" | "date" | "archived", value?: string) {
     const params = new URLSearchParams(searchParams.toString());
 
     if (kind === "tag") {
@@ -415,6 +417,8 @@ export function LibraryGrid({
     } else if (kind === "rating") {
       params.delete("ratingOp");
       params.delete("rating");
+    } else if (kind === "archived") {
+      params.delete("archived");
     } else if (kind === "date") {
       params.delete("year");
       params.delete("month");
@@ -435,6 +439,7 @@ export function LibraryGrid({
     setDraftTimeMode("year");
     setDraftYear(undefined);
     setDraftMonth(undefined);
+    setDraftIncludeArchived(false);
   }
 
   function clearDraftDateFilter() {
@@ -452,6 +457,7 @@ export function LibraryGrid({
     setDraftTimeMode(activeFilters.month ? "month" : "year");
     setDraftYear(activeFilters.year ?? yearFromMonth(activeFilters.month));
     setDraftMonth(activeFilters.month);
+    setDraftIncludeArchived(activeFilters.includeArchived ?? false);
     setFilterSheetView("main");
     setFilterSheetOpen(true);
   }
@@ -474,6 +480,7 @@ export function LibraryGrid({
     } else if (draftFilters.year) {
       params.set("year", draftFilters.year);
     }
+    if (draftFilters.includeArchived) params.set("archived", "show");
 
     const query = params.toString();
     router.push(query ? `${pathname}?${query}` : pathname);
@@ -520,6 +527,7 @@ export function LibraryGrid({
     ratingVal: draftRatingVal,
     year: draftTimeMode === "year" ? draftYear : undefined,
     month: draftTimeMode === "month" ? draftMonth : undefined,
+    includeArchived: draftIncludeArchived,
   };
   const hasDraftFilter = countActiveFilters(draftFilters) > 0;
   const selectedDraftSortOption = sortOptions.find((option) => option.key === draftSortState.key)!;
@@ -1148,6 +1156,27 @@ export function LibraryGrid({
                 <p className="text-[17px] font-semibold">Filter</p>
               </div>
 
+              <button
+                type="button"
+                role="switch"
+                aria-checked={!draftIncludeArchived}
+                onClick={() => setDraftIncludeArchived((current) => !current)}
+                className="mx-5 mb-3 flex min-h-14 w-[calc(100%-2.5rem)] items-center gap-3 border-y border-divider text-left"
+              >
+                <span className="flex-1 text-[15px] text-foreground">Hide archived</span>
+                <span
+                  className={`relative h-[31px] w-[51px] shrink-0 rounded-full transition-colors ${
+                    draftIncludeArchived ? "bg-surface-muted" : "bg-accent"
+                  }`}
+                >
+                  <span
+                    className={`absolute left-[2px] top-[2px] size-[27px] rounded-full bg-white transition-transform ${
+                      draftIncludeArchived ? "" : "translate-x-5"
+                    }`}
+                  />
+                </span>
+              </button>
+
               <SheetSection className="pb-1 pt-0">
                 <SheetSectionHeader>Rating</SheetSectionHeader>
                 <div className="flex gap-1.5 pb-3">
@@ -1395,7 +1424,7 @@ function FilterChip({
 }
 
 function clearFilterParams(params: URLSearchParams) {
-  for (const key of ["genre", "language", "tag", "ratingOp", "rating", "year", "month"]) {
+  for (const key of ["genre", "language", "tag", "ratingOp", "rating", "year", "month", "archived"]) {
     params.delete(key);
   }
 }
@@ -1407,16 +1436,17 @@ function countActiveFilters(filters: MovieLibraryActiveFilters) {
   if (filters.tags.length > 0) count += filters.tags.length;
   if (filters.ratingVal !== null) count += 1;
   if (filters.month || filters.year) count += 1;
+  if (filters.includeArchived) count += 1;
   return count;
 }
 
 function activeFilterChipItems(filters: MovieLibraryActiveFilters): Array<{
-  kind: "genre" | "language" | "tag" | "rating" | "date";
+  kind: "genre" | "language" | "tag" | "rating" | "date" | "archived";
   label: string;
   value?: string;
 }> {
   const chips: Array<{
-    kind: "genre" | "language" | "tag" | "rating" | "date";
+    kind: "genre" | "language" | "tag" | "rating" | "date" | "archived";
     label: string;
     value?: string;
   }> = [];
@@ -1438,6 +1468,9 @@ function activeFilterChipItems(filters: MovieLibraryActiveFilters): Array<{
   if (filters.language) {
     chips.push({ kind: "language", label: languageLabel(filters.language) });
   }
+  if (filters.includeArchived) {
+    chips.push({ kind: "archived", label: "Archived shown" });
+  }
 
   return chips;
 }
@@ -1451,6 +1484,7 @@ function summarizeFilters(filters: MovieLibraryActiveFilters) {
   if (filters.year) return `Year: ${filters.year}`;
   if (filters.tags[0]) return filters.tags[0];
   if (filters.ratingVal !== null) return `Rating ${OP_SYMBOL[filters.ratingOp]} ${filters.ratingVal}`;
+  if (filters.includeArchived) return "Archived shown";
   return "Filter";
 }
 
@@ -1517,4 +1551,5 @@ function appendFilterParams(
   } else if (filters.year) {
     params.set("year", filters.year);
   }
+  if (filters.includeArchived) params.set("archived", "show");
 }

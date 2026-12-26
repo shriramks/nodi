@@ -7,8 +7,8 @@ import { useEffect, useState } from "react";
 import { RetroTvIcon } from "@/components/icons/retro-tv";
 
 const tabs = [
-  { href: "/watching", label: "Watching", Icon: Play },
   { href: "/library", label: "Library", Icon: RetroTvIcon },
+  { href: "/watching", label: "Up Next", Icon: Play },
   { href: "/wishlist", label: "Wishlist", Icon: Bookmark },
   { href: "/insights", label: "Insights", Icon: BarChart2 },
 ];

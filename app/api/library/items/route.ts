@@ -41,6 +41,7 @@ export async function GET(request: NextRequest) {
         rating: parseRatingFilter(params.get("ratingOp"), params.get("rating")),
         watchedYear: parseYear(params.get("year")),
         watchedMonth: parseMonth(params.get("month")),
+        includeArchived: params.get("archived") === "show",
       },
       search: cleanParam(params.get("q")),
     });

@@ -153,7 +153,9 @@ ingestPreparedTmdbShow
 | Add to library / wishlist | `setMediaShowStatus` -> `user_media` |
 | Mark episode watched | `markMediaEpisodeWatched` -> `media_watch_activity`, then refreshes `user_media` |
 | Mark episode unwatched | `deleteMediaEpisodeWatchActivity` -> `media_watch_activity`, then refreshes `user_media` |
-| Mark show done / stopped / resume | `setMediaShowStatus` -> `user_media` |
+| Archive / unarchive on Trakt (part of Trakt Push) | `syncDroppedShows` reads archived `user_media` + TMDB mappings, writes Trakt's dropped list and `user_media.trakt_dropped_at` |
+| New-episode check (Up Next) | `POST /api/shows/refresh-episodes` -> `refreshTrackedShows` -> TMDB -> `media_items`, `episodes`, `user_media` status |
+| Mark show done / archive / resume | `setMediaShowStatus` -> `user_media` |
 | Add/remove tag | media tag mutations -> `tags` + `user_media_tags` |
 
 Show completion is derived from non-special aired episodes. When all regular

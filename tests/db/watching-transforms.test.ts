@@ -2,8 +2,9 @@ import { describe, expect, it } from "vitest";
 
 import { buildWatchingShows } from "@/lib/db/queries/watching-transforms";
 
-const show = (id: string, lastWatchedAt: string | null) => ({
+const show = (id: string, lastWatchedAt: string | null, status = "watching") => ({
   media_id: id,
+  status,
   last_watched_at: lastWatchedAt,
   media_items: { id, title: id, poster_path: null, backdrop_path: null },
 });
@@ -47,25 +48,44 @@ describe("buildWatchingShows", () => {
     expect(result.totalEpisodeCount).toBe(1);
   });
 
-  it("never picks an unaired episode as next", () => {
-    const [result] = buildWatchingShows({
+  it("leaves out a show whose only unwatched episode has not aired", () => {
+    const result = buildWatchingShows({
       showRows: [show("a", null)],
       episodeRows: [episode("e1", "a", 1, 1, "2026-01-01"), episode("e2", "a", 1, 2, "2026-12-01")],
       watchedEpisodeIds: new Set(["e1"]),
       today: "2026-10-02",
     });
 
-    expect(result.nextEpisode).toBeNull();
+    expect(result).toEqual([]);
   });
 
-  it("orders shows by most recent watch, never-watched last", () => {
+  it("orders by the later of last watch and newest aired episode", () => {
     const result = buildWatchingShows({
-      showRows: [show("old", "2026-01-01T00:00:00Z"), show("none", null), show("new", "2026-09-01T00:00:00Z")],
-      episodeRows: [],
+      showRows: [
+        show("old", "2026-01-01T00:00:00Z"),
+        show("recent", "2026-09-01T00:00:00Z"),
+        show("returned", "2025-01-01T00:00:00Z"),
+      ],
+      episodeRows: [
+        episode("o", "old", 1, 1, "2025-01-01"),
+        episode("r", "recent", 1, 1, "2025-01-01"),
+        episode("n", "returned", 2, 1, "2026-10-01"),
+      ],
       watchedEpisodeIds: new Set(),
       today: "2026-10-02",
     });
 
-    expect(result.map((item) => item.id)).toEqual(["new", "old", "none"]);
+    expect(result.map((item) => item.id)).toEqual(["returned", "recent", "old"]);
+  });
+
+  it("marks archived shows", () => {
+    const [result] = buildWatchingShows({
+      showRows: [show("a", null, "stopped")],
+      episodeRows: [episode("e1", "a", 1, 1, "2026-01-01")],
+      watchedEpisodeIds: new Set(),
+      today: "2026-10-02",
+    });
+
+    expect(result.isArchived).toBe(true);
   });
 });

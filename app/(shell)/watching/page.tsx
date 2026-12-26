@@ -1,31 +1,46 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { Film } from "lucide-react";
+import { Archive, Film } from "lucide-react";
 
-import { InsightRow, InsightRows } from "@/components/ui/insight-row";
 import { SettingsSheet } from "@/components/settings/settings-sheet";
+import { NewEpisodeCheck } from "@/components/show/new-episode-check";
 import { PageHeader, Section, SectionHeader } from "@/components/ui/section";
-import { getCompanionTagName, getWatchingPageData } from "@/lib/db/queries";
-import type { CompanionMonth, WatchingShow } from "@/lib/db/types";
-import { companionLabel, formatPercent, formatRuntime, signedRuntime } from "@/lib/media/format";
+import { listUpNextShows } from "@/lib/db/queries";
+import type { WatchingShow } from "@/lib/db/types";
 import { tmdbImage } from "@/lib/providers/tmdb/images";
 
 export const metadata: Metadata = {
-  title: "Now Watching",
+  title: "Up Next",
 };
 
-// Hero plus two rows; older in-progress shows live in the Library.
-const maxShows = 3;
-
-export default async function WatchingPage() {
-  const { shows, companionMonth } = await getWatchingPageData(maxShows);
-  const companion = companionLabel(getCompanionTagName());
+export default async function UpNextPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ archived?: string }>;
+}) {
+  const hideArchived = (await searchParams).archived !== "show";
+  const shows = await listUpNextShows({ includeArchived: !hideArchived });
   const [hero, ...others] = shows;
 
   return (
     <main>
-      <PageHeader title="Now Watching" className="pb-3" action={<SettingsSheet />} />
+      <NewEpisodeCheck />
+      <PageHeader title="Up Next" className="pb-3" action={<SettingsSheet />} />
+
+      <Link
+        href={hideArchived ? "/watching?archived=show" : "/watching"}
+        replace
+        aria-pressed={hideArchived}
+        role="button"
+        className={[
+          "mb-4 inline-flex h-11 items-center gap-1.5 rounded-full border px-3.5 text-[13px] active:opacity-70",
+          hideArchived ? "border-accent/40 font-semibold text-accent" : "border-border text-text-2",
+        ].join(" ")}
+      >
+        <Archive aria-hidden="true" className="h-3.5 w-3.5 shrink-0" strokeWidth={2.2} />
+        Hide archived
+      </Link>
 
       {hero ? (
         <>
@@ -36,7 +51,7 @@ export default async function WatchingPage() {
 
           {others.length > 0 && (
             <Section className="pb-5">
-              <SectionHeader>Shows in progress</SectionHeader>
+              <SectionHeader>Also up next</SectionHeader>
               <div>
                 {others.map((show) => (
                   <ShowRow key={show.id} show={show} />
@@ -47,23 +62,17 @@ export default async function WatchingPage() {
         </>
       ) : (
         <p className="pb-5 text-[15px] leading-[1.4] text-text-2">
-          No shows in progress. Start a show and it will show up here.
+          Nothing to watch next. New episodes of your shows will appear here.
         </p>
       )}
-
-      <div className="h-px bg-divider" />
-      <Section className="py-4">
-        <SectionHeader>Last month with {companion}</SectionHeader>
-        <CompanionMonthRows month={companionMonth} companion={companion} />
-      </Section>
     </main>
   );
 }
 
 function episodeLabel(show: WatchingShow) {
   const next = show.nextEpisode;
-  if (!next) return "Waiting for new episodes";
-  return `S${next.seasonNumber} · E${next.episodeNumber} — ${next.title}`;
+  const label = `S${next.seasonNumber} · E${next.episodeNumber} — ${next.title}`;
+  return show.isArchived ? `Archived · ${label}` : label;
 }
 
 function progressPercent(show: WatchingShow) {
@@ -72,7 +81,7 @@ function progressPercent(show: WatchingShow) {
 }
 
 function HeroCard({ show }: { show: WatchingShow }) {
-  const href = show.nextEpisode ? `/show/${show.id}/episode/${show.nextEpisode.id}` : `/show/${show.id}/episodes`;
+  const href = `/show/${show.id}/episode/${show.nextEpisode.id}`;
 
   return (
     <Link href={href} className="block overflow-hidden rounded-2xl bg-surface active:opacity-70">
@@ -117,7 +126,7 @@ function ShowRow({ show }: { show: WatchingShow }) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-[15px] font-semibold">{show.title}</p>
         <p className="tabnum mt-0.5 truncate text-[12px] text-text-2">
-          {show.watchedEpisodeCount} of {show.totalEpisodeCount} episodes
+          {episodeLabel(show)}
         </p>
         <ProgressBar percent={progressPercent(show)} className="mt-1.5 w-[60px]" />
       </div>
@@ -130,33 +139,5 @@ function ProgressBar({ percent, className = "" }: { percent: number; className?:
     <div className={`h-1 overflow-hidden rounded-full bg-divider ${className}`}>
       <div className="h-full rounded-full bg-accent" style={{ width: `${percent}%` }} />
     </div>
-  );
-}
-
-function CompanionMonthRows({ month, companion }: { month: CompanionMonth; companion: string }) {
-  const { withCompanion, withCompanionPreviousMonth } = month;
-
-  if (withCompanion.titleCount === 0) {
-    return (
-      <p className="text-[15px] leading-[1.4] text-text-muted">
-        Nothing watched with {companion} in {month.label}.
-      </p>
-    );
-  }
-
-  return (
-    <InsightRows>
-      <InsightRow
-        value={formatRuntime(withCompanion.runtimeMinutes)}
-        description="time together"
-      />
-      <InsightRow
-        value={signedRuntime(withCompanion.runtimeMinutes - withCompanionPreviousMonth.runtimeMinutes)}
-        description={`vs ${month.previousMonthLabel}`}
-      />
-      <InsightRow value={formatPercent(month.sharePercent)} description="of everything you watched" />
-      {month.highestRated && <InsightRow value={month.highestRated.title} description={`highest-rated together, ${month.highestRated.rating}`} />}
-      {month.topWeekday && <InsightRow value={month.topWeekday} description="day you watch together most" />}
-    </InsightRows>
   );
 }

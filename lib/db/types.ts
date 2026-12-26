@@ -165,6 +165,7 @@ export type Database = {
           last_watched_at: string | null;
           completed_at: string | null;
           completion_mode: MediaCompletionMode | null;
+          trakt_dropped_at: string | null;
           updated_at: string;
         };
         Insert: {
@@ -179,6 +180,7 @@ export type Database = {
           last_watched_at?: string | null;
           completed_at?: string | null;
           completion_mode?: MediaCompletionMode | null;
+          trakt_dropped_at?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -193,6 +195,7 @@ export type Database = {
           last_watched_at?: string | null;
           completed_at?: string | null;
           completion_mode?: MediaCompletionMode | null;
+          trakt_dropped_at?: string | null;
           updated_at?: string;
         };
         Relationships: [
@@ -682,11 +685,13 @@ export type Database = {
       list_media_library_movies_page: {
         Args: {
           p_genre?: string | null;
+          p_include_archived?: boolean;
           p_language?: string | null;
           p_limit?: number;
           p_offset?: number;
           p_rating_op?: ">=" | ">" | "=" | "<" | "<=" | null;
           p_rating_value?: number | null;
+          p_search?: string | null;
           p_sort_direction?: "asc" | "desc" | null;
           p_sort_key?: "watched_date" | "added_date" | "rating" | "title" | null;
           p_status: MovieStatus;
@@ -855,6 +860,8 @@ export type CompanionMonth = {
 
 export type WatchingShow = {
   id: string;
+  isArchived: boolean;
+  activityAt: string;
   title: string;
   posterPath: string | null;
   backdropPath: string | null;
@@ -866,7 +873,7 @@ export type WatchingShow = {
     seasonNumber: number;
     episodeNumber: number;
     title: string;
-  } | null;
+  };
 };
 
 export type WatchedLibrarySummary = {

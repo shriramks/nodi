@@ -28,6 +28,7 @@ function userMedia(overrides: Partial<NonNullable<ShowDetail["userMedia"]>> = {}
     added_at: "2026-05-28T00:00:00.000Z",
     completed_at: null,
     completion_mode: null,
+    trakt_dropped_at: null,
     id: "20000000-0000-4000-8000-000000000001",
     last_watched_at: "2026-05-28T00:00:00.000Z",
     media_id: "00000000-0000-4000-8000-000000000001",

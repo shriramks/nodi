@@ -144,15 +144,13 @@ Page routes should normally start with `PageHeader` from `components/ui/section.
 - Insights may use divider-led sections instead of a single main `space-y-*` stack because its
   blocks are intentionally separated by full-width divider lines.
 
-### Now Watching
+### Up Next
 
-- One screen, no tabs or type filter, shows only. Top to bottom: "Continue" hero card (backdrop, title,
-  next episode, progress bar), "Shows in progress" compact list (poster, title, "N of M episodes",
-  60px progress bar), then "Last month with Amele".
-- Last month rows reuse the Insights row pattern (bold value left, description right, no wrapping):
-  titles and time together, change vs the month before, share of everything watched, highest-rated
-  together, day watched together most. Rows with no data are hidden; with no titles the section is
-  one muted sentence.
+- One screen, no tabs or type filter, shows only. Top to bottom: a 44px "Hide archived" pill
+  (`Archive` icon, accent when on), "Continue" hero card (backdrop, title, next episode, progress
+  bar), then "Also up next" (poster, title, next episode, 60px progress bar).
+- Archived rows, when shown, prefix the episode line with "Archived".
+- The new-episode check runs after the page is shown and has no indicator.
 - No movies on this screen: movies have no in-progress state.
 
 ### Insights rows
@@ -164,9 +162,12 @@ Page routes should normally start with `PageHeader` from `components/ui/section.
 - Habits and This year are lists of sentence rows: a bold `tabnum` value on the left and a muted
   description on the right. Never reverse the order. The value column is sized to the widest value
   (capped at 10rem) and never wraps; long titles truncate. Shared via `InsightRows` / `InsightRow`
-  in `components/ui/insight-row.tsx`, also used by Now Watching.
+  in `components/ui/insight-row.tsx`, used for the last-month block too.
 - Section headers carry the viewing companion ("Habits with Amele"), so rows do not repeat it.
 - Descriptions use short sentences and commas, no em-dashes. Rows with no data are hidden.
+- Last month with the companion is the final block: time together, change vs the month before, share
+  of everything watched, highest-rated together, day watched together most; with no titles, one muted
+  sentence.
 - No charts on this page; resist adding secondary breakdowns just to fill space.
 
 `PageHeader` is the standard large-title row:
@@ -265,18 +266,18 @@ Rules:
 ### BottomPillNav
 
 ```text
-[Play Watching] [RetroTvIcon Library] [Bookmark Wishlist] [BarChart2 Insights]   (+)   <- expanded: 4-tab pill + separate Add FAB
-     [Watching]        [Library]            [Wishlist]         [Insights]          +    <- collapsed: icon-only pill + FAB tucked in
+[RetroTvIcon Library] [Play Up Next] [Bookmark Wishlist] [BarChart2 Insights]   (+)   <- expanded: 4-tab pill + separate Add FAB
+     [Library]         [Up Next]            [Wishlist]         [Insights]          +    <- collapsed: icon-only pill + FAB tucked in
 ```
 
-The nav is two elements, not one: a 4-tab pill (Now Watching / Library / Wishlist / Insights; the tab label is "Watching" so it fits, the aria-label stays "Now Watching") and a separate circular
+The nav is two elements, not one: a 4-tab pill (Library / Up Next / Wishlist / Insights) and a separate circular
 "Add" button next to it. The Add button is not a 4th pill item — it routes to `/search` (the TMDB
 search-and-ingest flow for adding a new movie or show), so its icon is `Plus`, not `Search`, and it
 uses `bg-accent text-black` like other primary CTAs rather than the pill's `bg-accent/10 text-accent`
 tab treatment.
 
 Icon assignments (lucide-react unless noted):
-- Now Watching → `Play`
+- Up Next → `Play`
 - Library → `RetroTvIcon` (custom, `components/icons/retro-tv.tsx`)
 - Wishlist → `Bookmark`
 - Insights → `BarChart2`
@@ -305,7 +306,7 @@ scroll container), the pill and the Add button merge into a single shape:
   This guards against fat-thumbing navigation — especially the Add action — while scrolling.
 - Scrolling back near the top re-expands the nav automatically.
 
-**Where it shows.** Only on the four tab roots (`/watching`, `/library`, `/wishlist`, `/insights`) and
+**Where it shows.** Only on the four tab roots (`/library`, `/watching`, `/wishlist`, `/insights`) and
 `/search`. Every pushed route (movie/show/episode/person detail, Trakt/TMDB settings) hides it and
 relies on its own `BackButton`, matching the iOS tab-bar-hides-on-push pattern. `BackButton` falls back
 to `/library` when there is no history to go back to (deep link, PWA cold open), so a screen without

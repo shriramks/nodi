@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
-import { getCompanionTagName, getInsightsPageData } from "@/lib/db/queries";
-import type { Insights, InsightsPeriodTotals, LibraryStats } from "@/lib/db/types";
+import { getCompanionMonth, getCompanionTagName, getInsightsPageData } from "@/lib/db/queries";
+import type { CompanionMonth, Insights, InsightsPeriodTotals, LibraryStats } from "@/lib/db/types";
 import { SettingsSheet } from "@/components/settings/settings-sheet";
 import { InsightRow, InsightRows } from "@/components/ui/insight-row";
 import { PageHeader, Section, SectionHeader } from "@/components/ui/section";
 import {
   companionLabel,
+  formatPercent,
   formatRuntime,
   signed,
   signedRuntime,
@@ -16,7 +17,10 @@ export const metadata: Metadata = {
 };
 
 export default async function InsightsPage() {
-  const { stats, insights } = await getInsightsPageData();
+  const [{ stats, insights }, companionMonth] = await Promise.all([
+    getInsightsPageData(),
+    getCompanionMonth(new Date()),
+  ]);
   const companion = companionLabel(getCompanionTagName());
   const hasData = stats.watchedCount > 0 || stats.watchEventCount > 0;
 
@@ -43,6 +47,12 @@ export default async function InsightsPage() {
               <Section className="py-4">
                 <SectionHeader>This year with {companion}</SectionHeader>
                 <ThisYearRows thisYear={insights.thisYear} companion={companion} />
+              </Section>
+
+              <div className="h-px bg-divider" />
+              <Section className="py-4">
+                <SectionHeader>Last month with {companion}</SectionHeader>
+                <CompanionMonthRows month={companionMonth} companion={companion} />
               </Section>
             </>
           ) : (
@@ -165,4 +175,32 @@ function ThisYearRows({
 
 function totalsValue(totals: InsightsPeriodTotals) {
   return `${totals.titleCount} · ${formatRuntime(totals.runtimeMinutes)}`;
+}
+
+function CompanionMonthRows({ month, companion }: { month: CompanionMonth; companion: string }) {
+  const { withCompanion, withCompanionPreviousMonth } = month;
+
+  if (withCompanion.titleCount === 0) {
+    return (
+      <p className="text-[15px] leading-[1.4] text-text-muted">
+        Nothing watched with {companion} in {month.label}.
+      </p>
+    );
+  }
+
+  return (
+    <InsightRows>
+      <InsightRow
+        value={formatRuntime(withCompanion.runtimeMinutes)}
+        description="time together"
+      />
+      <InsightRow
+        value={signedRuntime(withCompanion.runtimeMinutes - withCompanionPreviousMonth.runtimeMinutes)}
+        description={`vs ${month.previousMonthLabel}`}
+      />
+      <InsightRow value={formatPercent(month.sharePercent)} description="of everything you watched" />
+      {month.highestRated && <InsightRow value={month.highestRated.title} description={`highest-rated together, ${month.highestRated.rating}`} />}
+      {month.topWeekday && <InsightRow value={month.topWeekday} description="day you watch together most" />}
+    </InsightRows>
+  );
 }

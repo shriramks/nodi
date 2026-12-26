@@ -24,6 +24,7 @@ export function parseMovieFilters(params: LibrarySearchParams) {
     ratingVal,
     year,
     month,
+    includeArchived: firstParam(params.archived) === "show",
   };
 }
 

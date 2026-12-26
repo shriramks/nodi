@@ -233,3 +233,8 @@ Practical rule:
 `supabase/migrations/20261226120000_add_show_season_episode_counts.sql` adds the
 `show_season_episode_counts` view (`security_invoker`, so `episodes` RLS applies). `/insights` and
 `/watching` read it to judge season completion instead of loading every episode row.
+
+`supabase/migrations/20261226150000_add_archive_handling.sql` adds `user_media.trakt_dropped_at` (set
+while the show is on Trakt's dropped list because of Nodi), makes the completion trigger keep a
+`stopped` show stopped unless a non-`trakt_sync` watch is inserted, and adds `p_include_archived`
+(default false) to `list_media_library_movies_page`.

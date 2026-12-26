@@ -16,18 +16,9 @@ import {
 } from "./watching-transforms";
 
 const pageSize = 1000;
+const idChunkSize = 100;
 
-// Loads only what Now Watching shows: the first `showLimit` shows and the last two months.
-export async function getWatchingPageData(showLimit: number) {
-  const [shows, companionMonth] = await Promise.all([
-    listWatchingShows(showLimit),
-    getCompanionMonth(new Date()),
-  ]);
-
-  return { shows, companionMonth };
-}
-
-async function getCompanionMonth(now: Date) {
+export async function getCompanionMonth(now: Date) {
   const user = await requireUser();
   const since = companionMonthStart(now).toISOString();
   const [recentRows, ratingRows] = await Promise.all([
@@ -52,31 +43,44 @@ async function getCompanionMonth(now: Date) {
   });
 }
 
-async function listWatchingShows(limit: number) {
+// Every followed show with an aired, unwatched episode. Archived shows only when asked for.
+export async function listUpNextShows({ includeArchived }: { includeArchived: boolean }) {
   const user = await requireUser();
   const supabase = await createSupabaseServerClient();
+  const showRows: WatchingShowRow[] = [];
 
-  const { data, error } = await supabase
-    .from("user_media")
-    .select("media_id, last_watched_at, media_items!inner(id, type, title, poster_path, backdrop_path)")
-    .eq("user_id", user.id)
-    .eq("status", "watching")
-    .eq("media_items.type", "show")
-    .order("last_watched_at", { ascending: false, nullsFirst: false })
-    .limit(limit);
+  for (let offset = 0; ; offset += pageSize) {
+    const { data, error } = await supabase
+      .from("user_media")
+      .select("media_id, status, last_watched_at, media_items!inner(id, type, title, poster_path, backdrop_path)")
+      .eq("user_id", user.id)
+      .in("status", includeArchived ? ["watching", "stopped"] : ["watching"])
+      .eq("media_items.type", "show")
+      .order("media_id", { ascending: true })
+      .range(offset, offset + pageSize - 1);
 
-  if (error) {
-    throwDatabaseError("Failed to load shows in progress.", error);
+    if (error) {
+      throwDatabaseError("Failed to load shows up next.", error);
+    }
+
+    const page = (data ?? []) as unknown as WatchingShowRow[];
+    showRows.push(...page);
+    if (page.length < pageSize) break;
   }
 
-  const showRows = (data ?? []) as unknown as WatchingShowRow[];
-  if (showRows.length === 0) return [];
+  const episodeRows: WatchingEpisodeRow[] = [];
+  const watchedEpisodeIds = new Set<string>();
 
-  const showIds = showRows.map((row) => row.media_id);
-  const [episodeRows, watchedEpisodeIds] = await Promise.all([
-    listEpisodes(showIds),
-    listWatchedEpisodeIds(user.id, showIds),
-  ]);
+  // Chunked so the id list stays within the request URL limit.
+  for (let start = 0; start < showRows.length; start += idChunkSize) {
+    const showIds = showRows.slice(start, start + idChunkSize).map((row) => row.media_id);
+    const [episodes, watched] = await Promise.all([
+      listEpisodes(showIds),
+      listWatchedEpisodeIds(user.id, showIds),
+    ]);
+    episodeRows.push(...episodes);
+    for (const id of watched) watchedEpisodeIds.add(id);
+  }
 
   return buildWatchingShows({
     showRows,

@@ -129,14 +129,13 @@ start with the listed files and only expand outward if those files point elsewhe
 Use this section for common repo questions before scanning. The goal is to start from the known owner
 files, then inspect only direct imports, direct callers, or the relevant route boundary.
 
-### Now Watching
+### Up Next
 
-- Route: `app/(shell)/watching/page.tsx`. Shows only, no filter; capped at the 3 most recently
-    watched shows (hero plus two rows).
-  - Loads in-progress shows and last month with the companion via `getWatchingPageData()` in
-    `lib/db/queries/watching.ts`; pure logic in `watching-transforms.ts` and
-    `buildCompanionMonth()` in `insights-transforms.ts`.
-  - Rows use `components/ui/insight-row.tsx`, shared with Insights.
+- Route: `app/(shell)/watching/page.tsx`, titled "Up Next". Every show with an aired unwatched
+    episode; "Hide archived" (`?archived=show` turns it off). Archive = DB status `stopped`.
+  - `listUpNextShows()` in `lib/db/queries/watching.ts`; pure logic in `watching-transforms.ts`.
+  - New-episode check: `components/show/new-episode-check.tsx` -> `lib/show/refresh-tracked-shows.ts`.
+  - Archive on Trakt: `lib/providers/trakt/dropped-shows.ts`.
 
 ### Library
 
@@ -185,7 +184,8 @@ files, then inspect only direct imports, direct callers, or the relevant route b
 ### Insights (formerly Stats)
 
 - Route: `app/(shell)/insights/page.tsx`; `/stats` redirects to it (`app/(shell)/stats/page.tsx`).
-  - Reads only `type` (`all|movie|show`) and renders three blocks: All-time cards, Habits, This year.
+  - Reads only `type` (`all|movie|show`) and renders All-time cards, Habits, This year and last month
+    with the companion (`getCompanionMonth()` in `watching.ts`).
   - Habits and This year are scoped to the viewing companion (the "Amele" tag, name from
     `STAT_CO_WATCH_TAG`, default `amele`). Frame it as a viewing companion, never "a tag".
 - Query owner: `lib/db/queries/stats.ts`
@@ -206,7 +206,7 @@ files, then inspect only direct imports, direct callers, or the relevant route b
 ### Navigation and return paths
 
 - Shell layout and bottom nav: `app/(shell)/layout.tsx`, `components/navigation/bottom-pill-nav.tsx`
-  - Bottom nav is a 3-tab pill (`/library`, `/wishlist`, `/insights`) plus a separate circular Add
+  - Bottom nav is a 4-tab pill (`/library`, `/watching`, `/wishlist`, `/insights`) plus a separate circular Add
     button that routes to `/search` (the TMDB search-and-ingest flow), not a 4th pill tab.
     (`/movies` and `/to-watch` redirect to `/library` and `/wishlist`.)
   - The pill and the Add button collapse together on scroll; see `docs/design.md` §BottomPillNav.

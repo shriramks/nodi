@@ -584,6 +584,28 @@ export function removeTraktWatchlist(auth: TraktAuth, body: TraktSyncRequest) {
   });
 }
 
+type TraktHiddenResponse = {
+  not_found?: { shows?: Array<{ ids?: { tmdb?: number | null } }> };
+};
+
+export function addTraktDroppedShows(auth: TraktAuth, body: TraktSyncRequest) {
+  return fetchTraktJson<TraktHiddenResponse>("/users/hidden/dropped", {
+    accessToken: auth.accessToken,
+    body,
+    clientId: auth.clientId,
+    method: "POST",
+  });
+}
+
+export function removeTraktDroppedShows(auth: TraktAuth, body: TraktSyncRequest) {
+  return fetchTraktJson<TraktHiddenResponse>("/users/hidden/dropped/remove", {
+    accessToken: auth.accessToken,
+    body,
+    clientId: auth.clientId,
+    method: "POST",
+  });
+}
+
 export function setTraktRatings(auth: TraktAuth, body: TraktSyncRequest) {
   return fetchTraktJson<TraktSyncResponse>("/sync/ratings", {
     accessToken: auth.accessToken,

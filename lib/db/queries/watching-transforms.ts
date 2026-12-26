@@ -2,6 +2,7 @@ import type { WatchingShow } from "@/lib/db/types";
 
 export type WatchingShowRow = {
   media_id: string;
+  status: string;
   last_watched_at: string | null;
   media_items: { id: string; title: string; poster_path: string | null; backdrop_path: string | null } | null;
 };
@@ -45,20 +46,33 @@ export function buildWatchingShows({
       (episode) => !watchedEpisodeIds.has(episode.id) && (episode.air_date === null || episode.air_date <= today),
     );
 
+    if (!next) return [];
+
     return [{
       id: row.media_id,
+      isArchived: row.status === "stopped",
+      // A newly aired episode moves a show up, as does watching one.
+      activityAt: latest(
+        row.last_watched_at,
+        episodes.findLast(
+          (episode) => !watchedEpisodeIds.has(episode.id) && episode.air_date !== null && episode.air_date <= today,
+        )?.air_date ?? null,
+      ),
       title: row.media_items.title,
       posterPath: row.media_items.poster_path,
       backdropPath: row.media_items.backdrop_path,
       lastWatchedAt: row.last_watched_at,
       watchedEpisodeCount: episodes.filter((episode) => watchedEpisodeIds.has(episode.id)).length,
       totalEpisodeCount: episodes.length,
-      nextEpisode: next
-        ? { id: next.id, seasonNumber: next.season_number, episodeNumber: next.episode_number, title: next.title }
-        : null,
+      nextEpisode: { id: next.id, seasonNumber: next.season_number, episodeNumber: next.episode_number, title: next.title },
     } satisfies WatchingShow];
   });
 
-  // Most recently watched first; shows never watched sink to the bottom.
-  return shows.sort((a, b) => (b.lastWatchedAt ?? "").localeCompare(a.lastWatchedAt ?? ""));
+  return shows.sort((a, b) => b.activityAt.localeCompare(a.activityAt));
+}
+
+function latest(watchedAt: string | null, airDate: string | null) {
+  const a = watchedAt ?? "";
+  const b = airDate ?? "";
+  return a > b ? a : b;
 }

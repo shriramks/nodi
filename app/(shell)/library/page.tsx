@@ -44,6 +44,7 @@ export default async function LibraryPage({
         },
         watchedYear: filters.year,
         watchedMonth: filters.month,
+        includeArchived: filters.includeArchived,
       },
     }),
     getMediaWatchedMovieLibrarySummary(type),
@@ -69,7 +70,7 @@ export default async function LibraryPage({
         subtitle={(
           <>
             <span className="tabnum">
-              {activeLabels.length > 0 ? watchedPage.totalCount : summary.watchedCount}
+              {watchedPage.totalCount}
             </span>{" "}
             watched
             {activeLabels.length > 0 && <> · {activeLabels.join(" · ")}</>}
@@ -77,7 +78,7 @@ export default async function LibraryPage({
         )}
       />
 
-      {watchedPage.movies.length > 0 || activeLabels.length > 0 ? (
+      {summary.watchedCount > 0 || activeLabels.length > 0 ? (
         <LibraryGrid
           key={libraryGridKey(filters, type)}
           initialPage={watchedPage}
@@ -125,6 +126,8 @@ function filterLabels(
     labels.push(tags.find((t) => t.name.toLowerCase() === tag.toLowerCase())?.name ?? tag);
   }
   if (filters.ratingVal !== null) labels.push(`Rating ${filters.ratingOp} ${filters.ratingVal}`);
+
+  if (filters.includeArchived) labels.push("Archived shown");
 
   return labels;
 }

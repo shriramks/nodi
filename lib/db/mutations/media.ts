@@ -646,33 +646,36 @@ async function refreshShowMediaLastWatchedAt({
   }
 
   const currentUserMedia = (currentResult.data as UserMedia | null) ?? null;
+  // A manual "Done" lasts until an episode airs after it.
   const isManualCompletion =
     currentUserMedia?.status === "done" &&
-    currentUserMedia.completion_mode === "manual";
+    currentUserMedia.completion_mode === "manual" &&
+    !(await hasNewEpisodeSince({ mediaId, userId, since: currentUserMedia.completed_at }));
   const completedAt = autoCompletion.isComplete
     ? autoCompletion.completedAt
     : isManualCompletion
       ? currentUserMedia.completed_at
       : null;
-  const status: MediaStatus = autoCompletion.isComplete || isManualCompletion
-    ? "done"
-    : currentUserMedia?.status === "wishlist" ||
-        currentUserMedia?.status === "done" ||
-        currentUserMedia?.status === "stopped" ||
-        currentUserMedia?.status === undefined
-      ? "watching"
-      : currentUserMedia.status;
-  const completionMode = autoCompletion.isComplete
-    ? "auto_all_aired"
-    : isManualCompletion
-      ? "manual"
-      : null;
+  // Archived stays archived; the database trigger unarchives when a watch is added in Nodi.
+  const isArchived = currentUserMedia?.status === "stopped";
+  const status: MediaStatus = isArchived
+    ? "stopped"
+    : autoCompletion.isComplete || isManualCompletion
+      ? "done"
+      : "watching";
+  const completionMode = isArchived
+    ? null
+    : autoCompletion.isComplete
+      ? "auto_all_aired"
+      : isManualCompletion
+        ? "manual"
+        : null;
 
   const { data: userMedia, error: userMediaError } = await supabase
     .from("user_media")
     .upsert(
       {
-        completed_at: completedAt,
+        completed_at: isArchived ? null : completedAt,
         completion_mode: completionMode,
         last_watched_at: latestWatchedAt ?? currentUserMedia?.last_watched_at ?? null,
         media_id: mediaId,
@@ -708,7 +711,7 @@ export async function refreshShowCompletionStateIfTracked(
 
   const { data: existing, error } = await supabase
     .from("user_media")
-    .select("media_id")
+    .select("media_id, status")
     .eq("user_id", user.id)
     .eq("media_id", id)
     .maybeSingle();
@@ -717,7 +720,7 @@ export async function refreshShowCompletionStateIfTracked(
     throwDatabaseError("Failed to check show tracking state.", error);
   }
 
-  if (!existing) {
+  if (!existing || existing.status === "wishlist") {
     return;
   }
 
@@ -746,6 +749,46 @@ async function getLatestShowWatchActivityTimestamp({
   }
 
   return latestActivity?.watched_at ?? null;
+}
+
+async function hasNewEpisodeSince({
+  mediaId,
+  since,
+  userId,
+}: {
+  mediaId: string;
+  since: string | null;
+  userId: string;
+}) {
+  if (!since) return false;
+
+  const supabase = await createSupabaseServerClient();
+  const { data: episodes, error } = await supabase
+    .from("episodes")
+    .select("id")
+    .eq("show_id", mediaId)
+    .neq("season_number", 0)
+    .gt("air_date", since.slice(0, 10))
+    .lte("air_date", new Date().toISOString().slice(0, 10));
+
+  if (error) {
+    throwDatabaseError("Failed to check for new episodes.", error);
+  }
+
+  const ids = (episodes ?? []).map((episode) => episode.id);
+  if (ids.length === 0) return false;
+
+  const { data: watched, error: watchedError } = await supabase
+    .from("media_watch_activity")
+    .select("episode_id")
+    .eq("user_id", userId)
+    .in("episode_id", ids);
+
+  if (watchedError) {
+    throwDatabaseError("Failed to check for new episodes.", watchedError);
+  }
+
+  return new Set((watched ?? []).map((row) => row.episode_id)).size < ids.length;
 }
 
 async function getShowAutoCompletionState({

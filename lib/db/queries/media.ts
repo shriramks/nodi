@@ -43,6 +43,7 @@ export type UserMovieListOptions = {
     };
     watchedYear?: string;
     watchedMonth?: string;
+    includeArchived?: boolean;
   };
 };
 
@@ -192,6 +193,7 @@ export async function listMediaLibraryMoviesPage(
     p_watched_start: watchedRange?.start ?? null,
     p_watched_end: watchedRange?.end ?? null,
     p_search: options.search?.trim() || null,
+    p_include_archived: options.filters?.includeArchived ?? false,
   });
 
   if (error) {

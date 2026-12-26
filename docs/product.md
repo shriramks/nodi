@@ -673,19 +673,30 @@ Reason:
 - if marked watched, auto-remove from To Watch
 - multi-select: same Select flow; bulk bar offers Tag, Rate, and Mark Watched
 
-### Now Watching
-- tab destination at `/watching`, first in the bottom nav (Now Watching / Library / Wishlist / Insights)
-- shows only: every show with `user_media.status = 'watching'`; movies never have an in-progress state
-- hero "Continue" card is the most recently watched show: next unwatched aired episode and an
-  episodes-watched progress bar; only the 3 most recently watched shows appear (hero plus two rows)
-- no type filter and no tabs
-- "Last month with Amele": previous calendar month, scoped to watches with the companion. Time together only (no title counts), change
-  in time vs the month before, share of all watching that month, highest-rated, weekday watched most. Movies and
-  shows both count here.
+### Up Next
+- tab destination at `/watching`, second in the bottom nav (Library / Up Next / Wishlist / Insights);
+  the app still opens to Library
+- every followed show with an aired, unwatched episode (specials excluded); no cap; movies never appear
+- ordered by the later of the last watch and the newest aired unwatched episode, so a new season
+  brings a show back to the top; the first is the "Continue" card, the rest are rows with the next episode
+- opening it checks TMDB in the background for new episodes of every watching or done show not checked
+  in the last day; a show marked done by hand returns when an episode airs after that
+- "Hide archived" is on by default; off, archived shows are listed and marked "Archived"
 - in-progress shows also appear in Library; its watched view is `status in ('done', 'stopped', 'watching')`
 
+### Archive
+- "Archive" on a show (DB status `stopped`) hides it from Up Next and Library; both have a
+  "Hide archived" control, on by default (Library: a switch in the filter sheet)
+- only marking an episode watched in Nodi, or Unarchive, brings it back; Trakt Pull and episode
+  refreshes never do
+- Trakt Push adds archived shows to Trakt's dropped list and removes the ones Nodi added once
+  unarchived; shows dropped on Trakt itself are not imported
+
 ### Insights (formerly Stats)
-- three blocks, top to bottom: All-time, Habits, This year; no type filter; everything covers movies and shows together
+- four blocks, top to bottom: All-time, Habits, This year, Last month; no type filter; everything covers movies and shows together
+- Last month with the companion: previous calendar month, scoped to watches with the companion. Time
+  together only (no title counts), change in time vs the month before, share of all watching that month,
+  highest-rated, weekday watched most
 - All-time: a Movies card and a Shows card, each with its own title count and total watched duration
   (a single card when the filter narrows to one type)
 - Habits and This year are scoped to watches marked with the viewing companion (name "Amele",

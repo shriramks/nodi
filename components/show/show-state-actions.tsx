@@ -103,9 +103,9 @@ export function LocalShowStateActions({
   // |-----------|-------------------|--------------|
   // | null      | Add to Library    | + Wishlist   |
   // | wishlist  | Add to Library    | Remove       |
-  // | watching  | Mark Done         | Mark Stopped |
+  // | watching  | Mark Done         | Archive      |
   // | done      | Resume            | Remove       |
-  // | stopped   | Resume            | Remove       |
+  // | stopped   | Unarchive         | Remove       |
 
   type BtnSpec = { key: LocalPendingAction; label: string; style: "primary" | "secondary" | "danger" };
 
@@ -125,12 +125,12 @@ export function LocalShowStateActions({
     if (status === "watching") {
       return [
         { key: "done", label: "Mark Done", style: "primary" },
-        { key: "stopped", label: "Mark Stopped", style: "secondary" },
+        { key: "stopped", label: "Archive", style: "secondary" },
       ];
     }
     // done or stopped
     return [
-      { key: "resume", label: "Resume", style: "primary" },
+      { key: "resume", label: status === "stopped" ? "Unarchive" : "Resume", style: "primary" },
       { key: "remove", label: "Remove", style: "danger" },
     ];
   })();

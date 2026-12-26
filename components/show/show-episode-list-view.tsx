@@ -106,7 +106,7 @@ export function ShowEpisodeListView({
       : status === "done"
         ? "Done"
         : status === "stopped"
-          ? "Stopped"
+          ? "Archived"
           : status === "watching"
             ? "Watching"
             : "Episodes";
