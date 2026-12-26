@@ -829,6 +829,8 @@ export type InsightsYear = {
     runtimeMinutes: number;
     previousRuntimeMinutes: number | null;
     days: number;
+    elapsedDays: number;
+    firstTitle: string | null;
     previousDays: number | null;
     sharePercent: number | null;
     biggestMonth: { month: number; runtimeMinutes: number } | null;

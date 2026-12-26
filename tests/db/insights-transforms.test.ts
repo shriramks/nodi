@@ -82,6 +82,8 @@ describe("buildInsights", () => {
       runtimeMinutes: 240,
       previousRuntimeMinutes: 120,
       days: 3,
+      elapsedDays: 360,
+      firstTitle: "show",
       previousDays: 1,
       sharePercent: 67,
       biggestMonth: { month: 10, runtimeMinutes: 240 },

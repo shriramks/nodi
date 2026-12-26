@@ -704,10 +704,10 @@ Reason:
   before (the current year against the same dates of last year); no title counts in the comparison
 - favourites of the year: the three highest-rated titles watched that year, ties to the most recent
 - With the viewing companion (name "Amele", overridable with `STAT_CO_WATCH_TAG`; never framed as
-  "a tag"), for the year, one list: time together and days together (each with the difference from the
-  year before), share of all watching, biggest month, longest run of consecutive days, most watched
+  "a tag"), for the year, one list: screen time together and days watched out of the days gone by (each with
+  the difference from the year before), share of all watching, biggest month, longest run of consecutive days, most watched
   show, longest movie, oldest title, and the title where the user's rating is furthest from TMDB's
-  (by at least a point)
+  (by at least a point), and the first title of the year
 - On this day: a title watched on today's date in an earlier year, highest-rated first
 - time sums every watched runtime; dates are UTC
 - episodes of a show sharing one timestamp were marked together: they count towards time but not

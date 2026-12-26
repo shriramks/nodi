@@ -168,7 +168,8 @@ Page routes should normally start with `PageHeader` from `components/ui/section.
 - Favourites: three `PosterCard`s with a heart and whole-number rating under each.
 - "With <companion> in <year>" is a list of sentence rows (`InsightRows` / `InsightRow` in
   `components/ui/insight-row.tsx`): bold value left, 15px muted description right, never reversed. The
-  value column is sized to the widest value (capped at 10rem) and never wraps.
+  description column is sized to the widest description and never wraps; long values (titles) wrap
+  onto more lines, never truncated. Changes against last year read `↑ 9d 21h vs 2025`.
 - On this day: one card with a small poster, title and `year · with <companion> · rating`.
 - Descriptions use short sentences and commas, no em-dashes. Rows with no data are hidden.
 - No charts on this page; resist adding secondary breakdowns just to fill space.

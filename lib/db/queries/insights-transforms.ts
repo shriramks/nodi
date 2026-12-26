@@ -63,7 +63,10 @@ function buildYear(
     runtimeMinutes: totalMinutes(rows),
     previousRuntimeMinutes: previousRows.length > 0 ? totalMinutes(previousRows) : null,
     favourites: ratedTitles(rows, ratings).slice(0, favouriteCount),
-    companion: buildCompanion(rows, previousRows, bulk, ratings),
+    companion: buildCompanion(rows, previousRows, bulk, ratings, {
+      // Days of the year gone by: all of a past year, up to today for the current one.
+      elapsedDays: (Math.min(window.end, now.getTime() + 1) - window.start) / dayMs,
+    }),
   };
 }
 
@@ -73,6 +76,7 @@ function buildCompanion(
   previousRows: DatedRow[],
   bulk: Set<MediaStatsWatchRow>,
   ratings: Map<string, number>,
+  { elapsedDays }: { elapsedDays: number },
 ): InsightsYear["companion"] {
   const together = rows.filter(({ row }) => row.with_companion);
   if (together.length === 0) return null;
@@ -88,6 +92,8 @@ function buildCompanion(
     runtimeMinutes,
     previousRuntimeMinutes: hasPrevious ? totalMinutes(previousTogether) : null,
     days: days.length,
+    elapsedDays: Math.ceil(elapsedDays),
+    firstTitle: firstTitle(dated),
     previousDays: hasPrevious
       ? watchDays(previousTogether.filter(({ row }) => !bulk.has(row))).length
       : null,
@@ -158,6 +164,11 @@ function ratedTitles(rows: DatedRow[], ratings: Map<string, number>) {
       (a, b) => (ratings.get(b.row.media_id) ?? 0) - (ratings.get(a.row.media_id) ?? 0) || b.ts - a.ts,
     )
     .map((dated) => toTitle(dated, ratings));
+}
+
+function firstTitle(rows: DatedRow[]) {
+  const [first] = [...rows].sort((a, b) => a.ts - b.ts);
+  return first ? titleOf(first.row) : null;
 }
 
 function watchDays(rows: DatedRow[]) {

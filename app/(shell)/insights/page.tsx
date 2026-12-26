@@ -204,22 +204,22 @@ function CompanionRows({
         value={formatDaysHours(totals.runtimeMinutes)}
         description={
           Math.abs(timeChange) >= 30
-            ? `together, ${formatDaysHours(Math.abs(timeChange))} ${timeChange < 0 ? "less" : "more"} than ${year - 1}`
-            : "together"
+            ? `screen time, ${arrow(timeChange)} ${formatDaysHours(Math.abs(timeChange))} vs ${year - 1}`
+            : "screen time"
         }
       />
       {totals.days > 0 && (
         <InsightRow
-          value={totals.days}
+          value={`${totals.days} of ${totals.elapsedDays}`}
           description={
             dayChange !== 0
-              ? `days together, ${Math.abs(dayChange)} ${dayChange < 0 ? "fewer" : "more"} than ${year - 1}`
-              : "days together"
+              ? `days watched, ${arrow(dayChange)} ${Math.abs(dayChange)} vs ${year - 1}`
+              : "days watched"
           }
         />
       )}
       {totals.sharePercent !== null && (
-        <InsightRow value={`${totals.sharePercent}%`} description="of your watching was together" />
+        <InsightRow value={`${totals.sharePercent}%`} description="watched together" />
       )}
       {biggestMonth && (
         <InsightRow
@@ -231,26 +231,31 @@ function CompanionRows({
       {topShow && (
         <InsightRow
           value={topShow.title}
-          description={`most watched show, ${formatDaysHours(topShow.runtimeMinutes)}`}
+          description={`top show, ${formatDaysHours(topShow.runtimeMinutes)}`}
         />
       )}
       {longestMovie && (
         <InsightRow
           value={longestMovie.title}
-          description={`longest movie, ${formatRuntime(longestMovie.runtimeMinutes)}`}
+          description={`longest, ${formatRuntime(longestMovie.runtimeMinutes)}`}
         />
       )}
       {oldestTitle && (
-        <InsightRow value={oldestTitle.title} description={`oldest title, ${oldestTitle.releaseYear}`} />
+        <InsightRow value={oldestTitle.title} description={`oldest, ${oldestTitle.releaseYear}`} />
       )}
       {tmdbGap && (
         <InsightRow
           value={tmdbGap.title}
-          description={`you gave ${Math.round(tmdbGap.rating)}, TMDB ${tmdbGap.tmdbRating.toFixed(1)}`}
+          description={`you ${Math.round(tmdbGap.rating)}, TMDB ${tmdbGap.tmdbRating.toFixed(1)}`}
         />
       )}
+      {totals.firstTitle && <InsightRow value={totals.firstTitle} description={`first of ${year}`} />}
     </InsightRows>
   );
+}
+
+function arrow(change: number) {
+  return change < 0 ? "↓" : "↑";
 }
 
 function monthName(month: number) {
