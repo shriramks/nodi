@@ -56,6 +56,7 @@ export type RatingAnalyticsRow = {
 
 export type MediaStatsWatchRow = {
   id: string;
+  with_companion: boolean;
   media_id: string;
   episode_id: string | null;
   watched_at: string;

@@ -197,6 +197,7 @@ describe("stats transforms", () => {
   it("builds all-media stats from movie activity and watched show state", () => {
     const watchRows: MediaStatsWatchRow[] = [
       {
+        with_companion: false,
         id: "activity-1",
         media_id: "movie-a",
         episode_id: null,
@@ -211,6 +212,7 @@ describe("stats transforms", () => {
         },
       },
       {
+        with_companion: false,
         id: "activity-2",
         media_id: "show-a",
         episode_id: "episode-a",
@@ -226,6 +228,7 @@ describe("stats transforms", () => {
         episodes: { runtime_minutes: 42 },
       },
       {
+        with_companion: false,
         id: "activity-3",
         media_id: "show-a",
         episode_id: "episode-b",

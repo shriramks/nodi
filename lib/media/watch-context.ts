@@ -18,6 +18,26 @@ export const watchPlaceLabels: Record<WatchPlace, string> = {
   flight: "Flight",
 };
 
+// Trakt lists that are not imported as tags: Nodi keeps this on each watch, or dropped it.
+const unimportedListNames = [
+  "home",
+  "theatre",
+  "flight",
+  "prime video",
+  "netflix",
+  "jiohotstar",
+  "stremio",
+  "sonyliv",
+  "kibu",
+  "ghibli",
+  "television-time-archive",
+];
+
+export function isUnimportedListName(name: string, companion: string) {
+  const normalized = name.trim().toLowerCase();
+  return normalized === companion.trim().toLowerCase() || unimportedListNames.includes(normalized);
+}
+
 export function toWatchContext(row: {
   with_companion: boolean;
   place: WatchPlace | null;

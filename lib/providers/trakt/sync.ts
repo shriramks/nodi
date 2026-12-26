@@ -1,5 +1,7 @@
 import "server-only";
 
+import { getCompanionTagName } from "@/lib/db/queries/stats";
+import { isUnimportedListName } from "@/lib/media/watch-context";
 import { requireUser } from "@/lib/auth/server";
 import { throwDatabaseError } from "@/lib/db/errors";
 import { createSyncEvent, updateSyncEventStatus, upsertSyncCursor } from "@/lib/db/mutations";
@@ -1864,7 +1866,7 @@ async function listAllListsWithTaggableItems(
     const listKey = getTraktListKey(list);
     const tagName = normalizeImportedTagName(list.name);
 
-    if (!listKey || !tagName) {
+    if (!listKey || !tagName || isUnimportedListName(tagName, getCompanionTagName())) {
       continue;
     }
 

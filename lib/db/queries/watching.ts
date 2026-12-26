@@ -3,13 +3,12 @@ import "server-only";
 import { requireUser } from "@/lib/auth/server";
 import { throwDatabaseError } from "@/lib/db/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { buildCompanionMonth, companionMediaIds, companionMonthStart } from "./insights-transforms";
+import { buildCompanionMonth, companionMonthStart } from "./insights-transforms";
 import {
   listMediaRatingAnalyticsRowsForUser,
-  listMediaTagAnalyticsRowsForUser,
   listMediaWatchActivityAnalyticsRowsForUser,
 } from "./media";
-import { getCompanionTagName, listSeasonEpisodeCounts, watchedShowIds } from "./stats";
+import { listSeasonEpisodeCounts, watchedShowIds } from "./stats";
 import {
   buildWatchingShows,
   type WatchingEpisodeRow,
@@ -31,16 +30,13 @@ export async function getWatchingPageData(showLimit: number) {
 async function getCompanionMonth(now: Date) {
   const user = await requireUser();
   const since = companionMonthStart(now).toISOString();
-  const companionTag = getCompanionTagName();
-  const [recentRows, tagRows, ratingRows] = await Promise.all([
+  const [recentRows, ratingRows] = await Promise.all([
     listMediaWatchActivityAnalyticsRowsForUser(user.id, "all", { since }),
-    listMediaTagAnalyticsRowsForUser(user.id, "all"),
     listMediaRatingAnalyticsRowsForUser(user.id, "all"),
   ]);
 
   // A season finished in these months may have been started earlier.
-  const companionIds = companionMediaIds(tagRows, companionTag);
-  const showIds = watchedShowIds(recentRows).filter((id) => companionIds.has(id));
+  const showIds = watchedShowIds(recentRows.filter((row) => row.with_companion));
   const [olderRows, seasonCounts] = await Promise.all([
     showIds.length > 0
       ? listMediaWatchActivityAnalyticsRowsForUser(user.id, "all", { before: since, mediaIds: showIds })
@@ -51,9 +47,7 @@ async function getCompanionMonth(now: Date) {
   return buildCompanionMonth({
     watchRows: [...olderRows, ...recentRows],
     seasonCounts,
-    tagRows,
     ratingRows,
-    companionTag,
     now,
   });
 }

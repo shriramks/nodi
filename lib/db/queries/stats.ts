@@ -85,9 +85,7 @@ export async function getInsightsPageData(type: MediaTypeFilter = "all") {
     insights: buildInsights({
       watchRows: mediaStats.watchRows,
       seasonCounts,
-      tagRows: mediaStats.tagRows,
       ratingRows: mediaStats.ratingRows,
-      companionTag: getCompanionTagName(),
     }),
   };
 }

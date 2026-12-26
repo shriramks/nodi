@@ -546,7 +546,9 @@ Indexes:
 Each watch records whether it was with the companion and where (Home, Theatre, Flight, or unset).
 A sheet offers both right after marking watched and can be ignored. Movie watches start blank;
 episode watches copy the show's latest watch that has context. The line under a watch ("With Amele
-at Home") reopens the sheet. Trakt sync only inserts watches, so it never overwrites these fields.
+at Home") reopens the sheet, and Library bulk tagging can mark selected movies with the companion.
+Trakt sync only inserts watches, so it never overwrites these fields. Trakt lists named after the
+companion, a place or a streaming service are not imported as tags.
 
 ### Watched status is not watch history
 If a user marks a movie as watched, that tells you current state.
@@ -674,7 +676,7 @@ Reason:
 - hero "Continue" card is the most recently watched show: next unwatched aired episode and an
   episodes-watched progress bar; only the 3 most recently watched shows appear (hero plus two rows)
 - no type filter and no tabs
-- "Last month with Amele": previous calendar month, scoped to the companion tag. Time together only (no title counts), change
+- "Last month with Amele": previous calendar month, scoped to watches with the companion. Time together only (no title counts), change
   in time vs the month before, share of all watching that month, highest-rated, weekday watched most. Movies and
   shows both count here.
 - in-progress shows also appear in Library; its watched view is `status in ('done', 'stopped', 'watching')`
@@ -683,9 +685,8 @@ Reason:
 - three blocks, top to bottom: All-time, Habits, This year; no type filter; everything covers movies and shows together
 - All-time: a Movies card and a Shows card, each with its own title count and total watched duration
   (a single card when the filter narrows to one type)
-- Habits and This year are scoped to the viewing companion, the title carrying the "Amele" tag
-  (looked up by normalized tag name, overridable with `STAT_CO_WATCH_TAG`); copy frames it as who the
-  user watched with, never as "a tag"
+- Habits and This year are scoped to watches marked with the viewing companion (name "Amele",
+  overridable with `STAT_CO_WATCH_TAG`); copy frames it as who the user watched with, never as "a tag"
 - Habits with the companion: busiest month, least busy month (both by time watched), weekday watched
   most (by time watched), decade watched most
 - This year with the companion: titles and time, titles and time vs the same span of last year,

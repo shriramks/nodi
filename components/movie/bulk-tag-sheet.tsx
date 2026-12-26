@@ -9,7 +9,9 @@ import {
   bulkAddTagAction,
   bulkAttachTagByIdAction,
   bulkDetachTagAction,
+  bulkSetCompanionAction,
 } from "@/app/(shell)/movie/bulk-actions";
+import { useWatchContext } from "@/components/watch/watch-context";
 
 type Tag = { id: string; name: string };
 
@@ -26,8 +28,24 @@ export function BulkTagSheet({ movieIds, allTags, onClose, onDone }: Props) {
   const [error, setError] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<"add" | "remove">("add");
   const [pendingAction, setPendingAction] = useState<
-    { kind: "attach" | "detach"; tagId: string } | { kind: "create" } | null
+    { kind: "attach" | "detach"; tagId: string } | { kind: "create" } | { kind: "companion" } | null
   >(null);
+  const { companion } = useWatchContext();
+
+  function handleCompanion(withCompanion: boolean) {
+    setError(null);
+    setPendingAction({ kind: "companion" });
+    startTransition(async () => {
+      try {
+        await bulkSetCompanionAction(movieIds, withCompanion);
+        onDone();
+      } catch {
+        setError("Could not save. Try again.");
+      } finally {
+        setPendingAction(null);
+      }
+    });
+  }
 
   function handleAttach(tagId: string) {
     setError(null);
@@ -119,6 +137,20 @@ export function BulkTagSheet({ movieIds, allTags, onClose, onDone }: Props) {
             Remove tag
           </button>
         </div>
+      </SheetSection>
+
+      <SheetSection className="pb-3 pt-0">
+        <button
+          type="button"
+          onClick={() => handleCompanion(activeTab === "add")}
+          disabled={isPending}
+          className="flex h-9 items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-[15px] text-text-2 active:opacity-70 disabled:opacity-50"
+        >
+          {pendingAction?.kind === "companion" ? (
+            <LoaderCircle aria-hidden="true" className="h-4 w-4 animate-spin" strokeWidth={2.2} />
+          ) : null}
+          {activeTab === "add" ? `With ${companion}` : `Not with ${companion}`}
+        </button>
       </SheetSection>
 
       {activeTab === "add" && (

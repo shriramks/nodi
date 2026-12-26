@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { buildCompanionMonth, buildInsights } from "@/lib/db/queries/insights-transforms";
+import {
+  buildCompanionMonth as companionMonth,
+  buildInsights as insightsFor,
+} from "@/lib/db/queries/insights-transforms";
 import type {
   MediaStatsRatingRow,
-  MediaStatsTagRow,
   MediaStatsWatchRow,
 } from "@/lib/db/queries/stats-transforms";
 
@@ -25,6 +27,7 @@ function watch(
 ): MediaStatsWatchRow {
   return {
     id,
+    with_companion: false,
     media_id: mediaId,
     episode_id: options.episodeId ?? null,
     watched_at: watchedAt,
@@ -43,10 +46,17 @@ function watch(
   };
 }
 
-const amele = (mediaId: string): MediaStatsTagRow => ({
-  media_id: mediaId,
-  tags: { id: "tag-amele", name: "Amele" },
+// Marks every watch of the listed titles as watched with the companion.
+type Together = { together: string[] };
+const amele = (mediaId: string) => mediaId;
+const mark = <T extends Together & { watchRows: MediaStatsWatchRow[] }>({ together, ...input }: T) => ({
+  ...input,
+  watchRows: input.watchRows.map((row) => ({ ...row, with_companion: together.includes(row.media_id) })),
 });
+const buildInsights = (input: Omit<Parameters<typeof insightsFor>[0], never> & Together) =>
+  insightsFor(mark(input));
+const buildCompanionMonth = (input: Parameters<typeof companionMonth>[0] & Together) =>
+  companionMonth(mark(input));
 
 const rating = (mediaId: string, value: number): MediaStatsRatingRow => ({
   media_id: mediaId,
@@ -64,9 +74,8 @@ describe("buildInsights", () => {
         watch("4", "show-a", "2026-05-02T20:00:00Z", { type: "show", episodeId: "e2", episodeRuntime: 40 }),
         watch("5", "movie-old", "2025-12-01T20:00:00Z"),
       ],
-      tagRows: [amele("show-a"), amele("movie-old")],
+      together: [amele("show-a"), amele("movie-old")],
       ratingRows: [],
-      companionTag: "amele",
       now,
     });
 
@@ -87,9 +96,8 @@ describe("buildInsights", () => {
         { show_id: "show-a", season_number: 2, episode_count: 2 },
         { show_id: "show-b", season_number: 1, episode_count: 2 },
       ],
-      tagRows: [amele("show-a"), amele("show-b")],
+      together: [amele("show-a"), amele("show-b")],
       ratingRows: [],
-      companionTag: "amele",
       now,
     });
 
@@ -97,26 +105,15 @@ describe("buildInsights", () => {
     expect(insights.thisYear.withCompanion).toEqual({ titleCount: 1, runtimeMinutes: 150 });
   });
 
-  it("matches the companion tag case-insensitively and ignores other tags", () => {
-    const insights = buildInsights({
-      seasonCounts: [],
-      watchRows: [watch("1", "movie-a", "2026-03-01T20:00:00Z")],
-      tagRows: [{ media_id: "movie-a", tags: { id: "t", name: " AMELE " } }],
-      ratingRows: [],
-      companionTag: "Amele",
-      now,
-    });
-    expect(insights.hasCompanionData).toBe(true);
+  it("counts only the watches marked as with the companion", () => {
+    const rows = [
+      { ...watch("1", "movie-a", "2026-03-01T20:00:00Z"), with_companion: true },
+      watch("2", "movie-a", "2026-04-01T20:00:00Z"),
+    ];
+    const insights = insightsFor({ seasonCounts: [], watchRows: rows, ratingRows: [], now });
 
-    const none = buildInsights({
-      seasonCounts: [],
-      watchRows: [watch("1", "movie-a", "2026-03-01T20:00:00Z")],
-      tagRows: [{ media_id: "movie-a", tags: { id: "t", name: "Noir" } }],
-      ratingRows: [],
-      companionTag: "amele",
-      now,
-    });
-    expect(none.hasCompanionData).toBe(false);
+    expect(insights.thisYear.withCompanion).toEqual({ titleCount: 1, runtimeMinutes: 100 });
+    expect(insights.thisYear.withoutCompanion).toEqual({ titleCount: 1, runtimeMinutes: 100 });
   });
 
   it("compares against the same span of last year", () => {
@@ -128,9 +125,8 @@ describe("buildInsights", () => {
         watch("3", "movie-c", "2025-10-02T20:00:00Z", { runtime: 120 }),
         watch("4", "movie-d", "2025-10-03T20:00:00Z", { runtime: 500 }),
       ],
-      tagRows: [amele("movie-a"), amele("movie-b"), amele("movie-c"), amele("movie-d")],
+      together: [amele("movie-a"), amele("movie-b"), amele("movie-c"), amele("movie-d")],
       ratingRows: [],
-      companionTag: "amele",
       now,
     });
 
@@ -148,9 +144,8 @@ describe("buildInsights", () => {
         watch("4", "d", "2026-04-01T20:00:00Z", { title: "Delta" }),
         watch("5", "e", "2025-04-01T20:00:00Z", { title: "Last year" }),
       ],
-      tagRows: ["a", "b", "c", "d", "e"].map(amele),
+      together: ["a", "b", "c", "d", "e"].map(amele),
       ratingRows: [rating("a", 9), rating("b", 9), rating("c", 4), rating("d", 4), rating("e", 8)],
-      companionTag: "amele",
       now,
     });
 
@@ -164,9 +159,8 @@ describe("buildInsights", () => {
     const insights = buildInsights({
       seasonCounts: [],
       watchRows: [watch("1", "a", "2026-01-01T20:00:00Z", { title: "Alpha" })],
-      tagRows: [amele("a")],
+      together: [amele("a")],
       ratingRows: [rating("a", 7)],
-      companionTag: "amele",
       now,
     });
 
@@ -178,9 +172,8 @@ describe("buildInsights", () => {
     const insights = buildInsights({
       seasonCounts: [],
       watchRows: [watch("1", "a", "2026-01-01T20:00:00Z")],
-      tagRows: [amele("a")],
+      together: [amele("a")],
       ratingRows: [],
-      companionTag: "amele",
       now,
     });
 
@@ -201,9 +194,8 @@ describe("buildInsights", () => {
         watch("5", "show", "2024-02-05T10:00:00Z", { type: "show", episodeId: "e1" }),
         watch("6", "show", "2024-02-05T11:00:00Z", { type: "show", episodeId: "e2" }),
       ],
-      tagRows: [amele("a"), amele("b"), amele("c"), amele("show")],
+      together: [amele("a"), amele("b"), amele("c"), amele("show")],
       ratingRows: [],
-      companionTag: "amele",
       now,
     });
 
@@ -217,9 +209,8 @@ describe("buildInsights", () => {
     const insights = buildInsights({
       seasonCounts: [],
       watchRows: [watch("1", "a", "2024-02-04T20:00:00Z")],
-      tagRows: [amele("a")],
+      together: [amele("a")],
       ratingRows: [],
-      companionTag: "amele",
       now,
     });
 
@@ -239,9 +230,8 @@ describe("buildCompanionMonth", () => {
         watch("4", "movie-c", "2026-08-31T20:00:00Z", { runtime: 90 }),
         watch("5", "movie-d", "2026-10-01T20:00:00Z", { runtime: 500 }),
       ],
-      tagRows: [amele("movie-a"), amele("movie-b"), amele("movie-c"), amele("movie-d")],
+      together: [amele("movie-a"), amele("movie-b"), amele("movie-c"), amele("movie-d")],
       ratingRows: [rating("movie-a", 3), rating("movie-b", 4.5)],
-      companionTag: "amele",
       now,
     });
 
@@ -257,9 +247,8 @@ describe("buildCompanionMonth", () => {
     const month = buildCompanionMonth({
       seasonCounts: [],
       watchRows: [watch("1", "movie-a", "2025-12-10T20:00:00Z")],
-      tagRows: [amele("movie-a")],
+      together: [amele("movie-a")],
       ratingRows: [],
-      companionTag: "amele",
       now: new Date("2026-01-05T12:00:00Z"),
     });
 
@@ -272,9 +261,8 @@ describe("buildCompanionMonth", () => {
     const month = buildCompanionMonth({
       seasonCounts: [],
       watchRows: [watch("1", "movie-a", "2026-09-05T20:00:00Z")],
-      tagRows: [],
+      together: [],
       ratingRows: [],
-      companionTag: "amele",
       now,
     });
 

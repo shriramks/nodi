@@ -51,3 +51,20 @@ export async function latestShowWatchContext(mediaId: string): Promise<WatchCont
 
   return data ? toWatchContext(data) : emptyWatchContext;
 }
+
+/** Marks every watch of the given titles. Titles with no watch are left alone. */
+export async function setCompanionForMedia(mediaIds: string[], withCompanion: boolean) {
+  const user = await requireUser();
+  const supabase = await createSupabaseServerClient();
+  const ids = mediaIds.map((id) => validateUuid(id, "mediaId"));
+
+  const { error } = await supabase
+    .from("media_watch_activity")
+    .update({ with_companion: withCompanion })
+    .eq("user_id", user.id)
+    .in("media_id", ids);
+
+  if (error) {
+    throwDatabaseError("Failed to save watch details.", error);
+  }
+}

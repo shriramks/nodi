@@ -10,7 +10,6 @@ import {
   mediaWatchRuntime,
   monthLabels,
   type MediaStatsRatingRow,
-  type MediaStatsTagRow,
   type MediaStatsWatchRow,
 } from "./stats-transforms";
 
@@ -22,24 +21,19 @@ export type SeasonEpisodeCount = { show_id: string; season_number: number; episo
 
 // A season counts as one title once every episode in it has been watched; `ts` is when the last
 // episode was first watched.
-type CompletedSeason = { showId: string; ts: number };
+type CompletedSeason = { showId: string; ts: number; withCompanion: boolean };
 
 export function buildInsights({
   watchRows,
   seasonCounts,
-  tagRows,
   ratingRows,
-  companionTag,
   now = new Date(),
 }: {
   watchRows: MediaStatsWatchRow[];
   seasonCounts: SeasonEpisodeCount[];
-  tagRows: MediaStatsTagRow[];
   ratingRows: MediaStatsRatingRow[];
-  companionTag: string;
   now?: Date;
 }): Insights {
-  const companionIds = companionMediaIds(tagRows, companionTag);
   const datedRows = datedWatchRows(watchRows);
   const seasons = completedSeasons(datedRows, seasonCounts);
   const ratings = new Map<string, number>();
@@ -57,22 +51,22 @@ export function buildInsights({
 
   const thisYearRows = rowsInWindow(datedRows, thisYear);
   const lastYearRows = rowsInWindow(datedRows, lastYear);
-  const withThisYear = thisYearRows.filter(({ row }) => companionIds.has(row.media_id));
-  const withLastYear = lastYearRows.filter(({ row }) => companionIds.has(row.media_id));
-  const withoutThisYear = thisYearRows.filter(({ row }) => !companionIds.has(row.media_id));
+  const withThisYear = thisYearRows.filter(({ row }) => row.with_companion);
+  const withLastYear = lastYearRows.filter(({ row }) => row.with_companion);
+  const withoutThisYear = thisYearRows.filter(({ row }) => !row.with_companion);
 
-  const withTotals = periodTotals(withThisYear, seasonsIn(seasons, thisYear, (id) => companionIds.has(id)));
-  const withoutTotals = periodTotals(withoutThisYear, seasonsIn(seasons, thisYear, (id) => !companionIds.has(id)));
+  const withTotals = periodTotals(withThisYear, seasonsIn(seasons, thisYear, true));
+  const withoutTotals = periodTotals(withoutThisYear, seasonsIn(seasons, thisYear, false));
   const rated = ratedTitles(withThisYear, ratings);
   const { highestRated, lowestRated } = pickExtremes(rated);
 
   return {
-    hasCompanionData: companionIds.size > 0 && datedRows.some(({ row }) => companionIds.has(row.media_id)),
-    habits: buildHabits(datedRows.filter(({ row }) => companionIds.has(row.media_id))),
+    hasCompanionData: datedRows.some(({ row }) => row.with_companion),
+    habits: buildHabits(datedRows.filter(({ row }) => row.with_companion)),
     thisYear: {
       year,
       withCompanion: withTotals,
-      withCompanionLastYear: periodTotals(withLastYear, seasonsIn(seasons, lastYear, (id) => companionIds.has(id))),
+      withCompanionLastYear: periodTotals(withLastYear, seasonsIn(seasons, lastYear, true)),
       withoutCompanion: withoutTotals,
       highestRated,
       lowestRated,
@@ -80,15 +74,6 @@ export function buildInsights({
       avgRatingLastYear: averageRating(ratedTitles(withLastYear, ratings)),
     },
   };
-}
-
-export function companionMediaIds(tagRows: MediaStatsTagRow[], companionTag: string) {
-  const target = companionTag.trim().toLowerCase();
-  const ids = new Set<string>();
-  for (const row of tagRows) {
-    if (row.tags && row.tags.name.trim().toLowerCase() === target) ids.add(row.media_id);
-  }
-  return ids;
 }
 
 function datedWatchRows(rows: MediaStatsWatchRow[]): DatedRow[] {
@@ -106,10 +91,12 @@ function rowsInWindow(rows: DatedRow[], window: { start: number; end: number }) 
 
 function completedSeasons(rows: DatedRow[], seasonCounts: SeasonEpisodeCount[]): CompletedSeason[] {
   const firstWatched = new Map<string, Map<string, number>>();
+  const companionSeasons = new Set<string>();
   for (const { row, ts } of rows) {
     const seasonNumber = row.episodes?.season_number;
     if (!row.episode_id || seasonNumber === undefined) continue;
     const key = `${row.media_id}:${seasonNumber}`;
+    if (row.with_companion) companionSeasons.add(key);
     const episodes = firstWatched.get(key) ?? new Map<string, number>();
     const existing = episodes.get(row.episode_id);
     if (existing === undefined || ts < existing) episodes.set(row.episode_id, ts);
@@ -117,18 +104,24 @@ function completedSeasons(rows: DatedRow[], seasonCounts: SeasonEpisodeCount[]):
   }
 
   return seasonCounts.flatMap(({ show_id, season_number, episode_count }) => {
-    const episodes = firstWatched.get(`${show_id}:${season_number}`);
+    const key = `${show_id}:${season_number}`;
+    const episodes = firstWatched.get(key);
     if (!episodes || episodes.size < episode_count) return [];
-    return [{ showId: show_id, ts: Math.max(...episodes.values()) }];
+    return [
+      { showId: show_id, ts: Math.max(...episodes.values()), withCompanion: companionSeasons.has(key) },
+    ];
   });
 }
 
 function seasonsIn(
   seasons: CompletedSeason[],
   window: { start: number; end: number },
-  includeShow: (showId: string) => boolean,
+  withCompanion: boolean,
 ) {
-  return seasons.filter(({ showId, ts }) => ts >= window.start && ts < window.end && includeShow(showId));
+  return seasons.filter(
+    (season) =>
+      season.ts >= window.start && season.ts < window.end && season.withCompanion === withCompanion,
+  );
 }
 
 // A title is a movie or a completed season, never a single episode. Time sums every watched runtime.
@@ -253,19 +246,14 @@ export function companionMonthStart(now: Date) {
 export function buildCompanionMonth({
   watchRows,
   seasonCounts,
-  tagRows,
   ratingRows,
-  companionTag,
   now = new Date(),
 }: {
   watchRows: MediaStatsWatchRow[];
   seasonCounts: SeasonEpisodeCount[];
-  tagRows: MediaStatsTagRow[];
   ratingRows: MediaStatsRatingRow[];
-  companionTag: string;
   now?: Date;
 }): CompanionMonth {
-  const companionIds = companionMediaIds(tagRows, companionTag);
   const datedRows = datedWatchRows(watchRows);
   const seasons = completedSeasons(datedRows, seasonCounts);
   const ratings = new Map<string, number>();
@@ -279,11 +267,10 @@ export function buildCompanionMonth({
   const previous = { start: companionMonthStart(now).getTime(), end: last.start };
 
   const lastRows = rowsInWindow(datedRows, last);
-  const withLast = lastRows.filter(({ row }) => companionIds.has(row.media_id));
-  const withPrevious = rowsInWindow(datedRows, previous).filter(({ row }) => companionIds.has(row.media_id));
+  const withLast = lastRows.filter(({ row }) => row.with_companion);
+  const withPrevious = rowsInWindow(datedRows, previous).filter(({ row }) => row.with_companion);
 
-  const isCompanion = (id: string) => companionIds.has(id);
-  const withTotals = periodTotals(withLast, seasonsIn(seasons, last, isCompanion));
+  const withTotals = periodTotals(withLast, seasonsIn(seasons, last, true));
   const allMinutes = lastRows.reduce((total, { row }) => total + mediaWatchRuntime(row), 0);
   const weekdayMinutes = new Map<number, number>();
   for (const { row, ts } of withLast) {
@@ -295,7 +282,7 @@ export function buildCompanionMonth({
   return {
     label: monthName(last.start),
     withCompanion: withTotals,
-    withCompanionPreviousMonth: periodTotals(withPrevious, seasonsIn(seasons, previous, isCompanion)),
+    withCompanionPreviousMonth: periodTotals(withPrevious, seasonsIn(seasons, previous, true)),
     previousMonthLabel: monthName(previous.start),
     sharePercent: allMinutes > 0 ? Math.round((withTotals.runtimeMinutes / allMinutes) * 1000) / 10 : null,
     highestRated: pickExtremes(ratedTitles(withLast, ratings)).highestRated,

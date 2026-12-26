@@ -9,6 +9,7 @@ import {
   bulkSetWatchStatus,
   bulkUpdateRating,
 } from "@/lib/db/mutations";
+import { setCompanionForMedia } from "@/lib/db/mutations/watch-context";
 import { listTags } from "@/lib/db/queries";
 import type { Tag } from "@/lib/db/types";
 
@@ -49,6 +50,14 @@ export async function bulkAttachTagByIdAction(movieIds: string[], tagId: string)
 
 export async function bulkDetachTagAction(movieIds: string[], tagId: string): Promise<void> {
   await bulkDetachTagFromMovies(movieIds, tagId);
+  revalidateLibrary();
+}
+
+export async function bulkSetCompanionAction(
+  movieIds: string[],
+  withCompanion: boolean,
+): Promise<void> {
+  await setCompanionForMedia(movieIds, withCompanion);
   revalidateLibrary();
 }
 
