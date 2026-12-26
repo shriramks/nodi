@@ -156,21 +156,20 @@ Page routes should normally start with `PageHeader` from `components/ui/section.
 - The new-episode check runs after the page is shown and has no indicator.
 - No movies on this screen: movies have no in-progress state.
 
-### Insights rows
+### Insights
 
-- No type filter. All-time is always two `bg-surface` cards (Movies, Shows), each with a count and a
-  duration.
-- Insight row values are never accent-coloured; all rows use the foreground colour. Highest-rated and
-  lowest-rated descriptions include the rating value ("highest-rated, 4.5").
-- Habits and This year are lists of sentence rows: a bold `tabnum` value on the left and a muted
-  description on the right. Never reverse the order. The value column is sized to the widest value
-  (capped at 10rem) and never wraps; long titles truncate. Shared via `InsightRows` / `InsightRow`
-  in `components/ui/insight-row.tsx`, used for the last-month block too.
-- Section headers carry the viewing companion ("Habits with Amele"), so rows do not repeat it.
+- All-time is one slim `bg-surface` card with three figures: total, movies, shows (17px bold duration,
+  13px label).
+- Year picker: segmented control on `bg-surface`, selected `bg-accent/10 text-accent`; scrolls when the
+  years do not fit. Under it a card with the year's hours (32px) and the change line.
+- Year figures are in whole hours; all-time and longest day use days, hours and minutes. Values are
+  never accent-coloured.
+- Favourites: three `PosterCard`s with a heart and whole-number rating under each.
+- "With <companion> in <year>" is a list of sentence rows (`InsightRows` / `InsightRow` in
+  `components/ui/insight-row.tsx`): bold value left, muted description right, never reversed. The
+  value column is sized to the widest value (capped at 10rem) and never wraps.
+- On this day: one card with a small poster, title and `year · with <companion> · rating`.
 - Descriptions use short sentences and commas, no em-dashes. Rows with no data are hidden.
-- Last month with the companion is the final block: time together, change vs the month before, share
-  of everything watched, highest-rated together, day watched together most; with no titles, one muted
-  sentence.
 - No charts on this page; resist adding secondary breakdowns just to fill space.
 
 `PageHeader` is the standard large-title row:

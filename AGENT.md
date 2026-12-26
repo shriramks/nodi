@@ -184,24 +184,19 @@ files, then inspect only direct imports, direct callers, or the relevant route b
 ### Insights (formerly Stats)
 
 - Route: `app/(shell)/insights/page.tsx`; `/stats` redirects to it (`app/(shell)/stats/page.tsx`).
-  - Reads only `type` (`all|movie|show`) and renders All-time cards, Habits, This year and last month
-    with the companion (`getCompanionMonth()` in `watching.ts`).
-  - Habits and This year are scoped to the viewing companion (the "Amele" tag, name from
-    `STAT_CO_WATCH_TAG`, default `amele`). Frame it as a viewing companion, never "a tag".
+  - Reads only `year`. All-time card, year picker and total, favourites, companion rows, On this day.
+  - The companion is the "Amele" tag name from `STAT_CO_WATCH_TAG` (default `amele`). Frame it as a
+    viewing companion, never "a tag".
 - Query owner: `lib/db/queries/stats.ts`
-  - `getInsightsPageData(type)` loads `getMediaStatsInput` once and feeds both transforms below.
+  - `getInsightsPageData(year)` loads `getMediaStatsInput` once and feeds both transforms below.
 - All-time totals: `buildMediaLibraryStats()` in `lib/db/queries/stats-transforms.ts`
   (`movieCount`, `showCount`, `movieRuntimeMinutes`, `showRuntimeMinutes`).
-- Companion habits and this-year numbers: `buildInsights()` in `lib/db/queries/insights-transforms.ts`.
-  - A title is a movie or a fully watched season (1 season = 1 title), never an episode; partial
-    seasons add time but no title. Season completeness comes from `listSeasonEpisodes()` in
-    `lib/db/queries/stats.ts`. Time sums every watched runtime.
-  - Busiest/least busy month and top weekday rank by time watched, not title count. Ratings are shown
-    as whole numbers, except the average rating (one decimal, for now).
-  - This year compares year-to-date with the same span of last year (UTC).
-  - Highest/lowest rated ties go to the most recently watched title.
-- Dropped on purpose: genre treemap, language donut, tag selector, year selector, rating
-  distribution, over-time chart.
+- Everything else: `buildInsights()` in `lib/db/queries/insights-transforms.ts`.
+  - A title is a movie or a fully watched season, never an episode. Season completeness comes from
+    `listSeasonEpisodeCounts()` in `lib/db/queries/stats.ts`. Dates are UTC.
+  - Episodes of a show sharing a timestamp are bulk marks, excluded from day and season records.
+- Dropped on purpose: genre treemap, language donut, tag selector, rating distribution, over-time
+  chart, theatre/flight counts, title counts in year comparisons.
 
 ### Navigation and return paths
 

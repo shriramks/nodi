@@ -25,7 +25,7 @@ tag it, sync it, and understand personal viewing habits.
 Planned route direction:
 - `/library`: replaces `/movies`, showing movies and shows together by default
 - `/wishlist`: replaces `/to-watch`, showing queued movies and shows together by default
-- `/insights?type=all|movie|show`: filters analytics by media type, defaulting to `all` (`/stats` redirects here)
+- `/insights?year=YYYY`: the year shown, defaulting to the latest year with a watch (`/stats` redirects here)
 - old `/movies` and `/to-watch` routes should redirect during the transition
 
 The UI should still allow narrowing by type. Combined should be the default, but `movie` and `show`
@@ -698,24 +698,21 @@ Reason:
   unarchived; shows dropped on Trakt itself are not imported
 
 ### Insights (formerly Stats)
-- four blocks, top to bottom: All-time, Habits, This year, Last month; no type filter; everything covers movies and shows together
-- Last month with the companion: previous calendar month, scoped to watches with the companion. Time
-  together only (no title counts), change in time vs the month before, share of all watching that month,
-  highest-rated, weekday watched most
-- All-time: a Movies card and a Shows card, each with its own title count and total watched duration
-  (a single card when the filter narrows to one type)
-- Habits and This year are scoped to watches marked with the viewing companion (name "Amele",
-  overridable with `STAT_CO_WATCH_TAG`); copy frames it as who the user watched with, never as "a tag"
-- Habits with the companion: busiest month, least busy month (both by time watched), weekday watched
-  most (by time watched), decade watched most
-- This year with the companion: titles and time, titles and time vs the same span of last year,
-  highest-rated and lowest-rated (with their rating), average rating vs last year, titles and time
-  without them
-- a title is a movie or a fully watched season (1 season = 1 title), never an episode; partial seasons
-  add time but no title; time sums every watched runtime
-- ratings are shown as whole numbers, except the average rating, which keeps one decimal (for now)
-- rows with no data are hidden; ties for highest/lowest rated go to the most recently watched title
-- no genre, language, tag, or rating-distribution breakdowns, and no money/spend metrics
+- top to bottom: All-time, one selected year, On this day; no type filter
+- All-time: total watched time, movie time with the movie count, show time with the show count
+- year picker lists only years with watches; the year's hours, and the change in hours vs the year
+  before (the current year against the same dates of last year); no title counts in the comparison
+- favourites of the year: the three highest-rated titles watched that year, ties to the most recent
+- With the viewing companion (name "Amele", overridable with `STAT_CO_WATCH_TAG`; never framed as
+  "a tag"), for the year: titles and time together, weekday watched together most, longest day,
+  fastest completed season (calendar days from first to last episode)
+- On this day: a title watched on today's date in an earlier year, highest-rated first
+- a title is a movie or a fully watched season (1 season = 1 title), never an episode; time sums every
+  watched runtime; dates are UTC
+- episodes of a show sharing one timestamp were marked together: they count towards time but not the
+  longest day, fastest season or On this day
+- ratings are shown as whole numbers; blocks and rows with no data are hidden
+- no genre, language, tag or rating-distribution breakdowns, no over-time chart, no money metrics
 
 These all become cleaner if runtime and watch logs are stored explicitly.
 

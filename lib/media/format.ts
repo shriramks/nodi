@@ -48,18 +48,9 @@ export function formatRuntime(minutes: number) {
   return `${remainingMinutes}m`;
 }
 
-export function formatPercent(value: number | null) {
-  return value === null ? "0%" : `${Number.isInteger(value) ? value : value.toFixed(1)}%`;
-}
-
-export function signed(value: number) {
-  if (value === 0) return "0";
-  return value > 0 ? `+${value}` : `-${Math.abs(value)}`;
-}
-
-export function signedRuntime(minutes: number) {
-  if (minutes === 0) return "0m";
-  return `${minutes > 0 ? "+" : "-"}${formatRuntime(Math.abs(minutes))}`;
+// Whole hours, for year figures; minutes only when under an hour.
+export function formatHours(minutes: number) {
+  return minutes < 60 ? `${Math.round(minutes)}m` : `${Math.round(minutes / 60)}h`;
 }
 
 export function companionLabel(tagName: string) {

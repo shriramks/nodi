@@ -70,8 +70,8 @@ export function watchedShowIds(watchRows: MediaStatsWatchRow[]) {
 }
 
 // One analytics load feeds both the all-time totals and the companion insights.
-export async function getInsightsPageData(type: MediaTypeFilter = "all") {
-  const mediaStats = await getMediaStatsInput(type);
+export async function getInsightsPageData(year?: number) {
+  const mediaStats = await getMediaStatsInput("all");
   const seasonCounts = await listSeasonEpisodeCounts(watchedShowIds(mediaStats.watchRows));
 
   return {
@@ -80,12 +80,12 @@ export async function getInsightsPageData(type: MediaTypeFilter = "all") {
       mediaStats.tagRows,
       mediaStats.ratingRows,
       mediaStats.stateRows,
-      type,
     ),
     insights: buildInsights({
       watchRows: mediaStats.watchRows,
       seasonCounts,
       ratingRows: mediaStats.ratingRows,
+      year,
     }),
   };
 }

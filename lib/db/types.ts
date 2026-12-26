@@ -810,52 +810,34 @@ export type LibraryStats = {
   ratingBreakdown: LibraryStatsRatingBucket[];
 };
 
-export type InsightsPeriodTotals = {
-  titleCount: number;
-  runtimeMinutes: number;
-};
-
-export type InsightsRatedTitle = {
+export type InsightsTitle = {
   mediaId: string;
+  type: MediaType;
   title: string;
-  rating: number;
+  posterPath: string | null;
+  rating: number | null;
 };
 
-export type InsightsMonth = {
-  key: string;
-  label: string;
+// `companion` covers only watches with the viewing companion (the "Amele" tag).
+export type InsightsYear = {
+  year: number;
+  isCurrent: boolean;
   runtimeMinutes: number;
-};
-
-// Everything below is scoped to the viewing companion (the "Amele" tag), except `withoutCompanion`.
-export type Insights = {
-  hasCompanionData: boolean;
-  habits: {
-    busiestMonth: InsightsMonth | null;
-    quietestMonth: InsightsMonth | null;
+  previousRuntimeMinutes: number | null;
+  favourites: InsightsTitle[];
+  companion: {
+    titleCount: number;
+    runtimeMinutes: number;
     topWeekday: string | null;
-    topDecade: string | null;
-  };
-  thisYear: {
-    year: number;
-    withCompanion: InsightsPeriodTotals;
-    withCompanionLastYear: InsightsPeriodTotals;
-    withoutCompanion: InsightsPeriodTotals;
-    highestRated: InsightsRatedTitle | null;
-    lowestRated: InsightsRatedTitle | null;
-    avgRating: number | null;
-    avgRatingLastYear: number | null;
-  };
+    longestDay: { date: string; runtimeMinutes: number } | null;
+    fastestSeason: { title: string; seasonNumber: number; days: number } | null;
+  } | null;
 };
 
-export type CompanionMonth = {
-  label: string;
-  withCompanion: InsightsPeriodTotals;
-  withCompanionPreviousMonth: InsightsPeriodTotals;
-  previousMonthLabel: string;
-  sharePercent: number | null;
-  highestRated: InsightsRatedTitle | null;
-  topWeekday: string | null;
+export type Insights = {
+  years: number[];
+  year: InsightsYear | null;
+  onThisDay: (InsightsTitle & { year: number; withCompanion: boolean }) | null;
 };
 
 export type WatchingShow = {

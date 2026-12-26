@@ -3,12 +3,6 @@ import "server-only";
 import { requireUser } from "@/lib/auth/server";
 import { throwDatabaseError } from "@/lib/db/errors";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
-import { buildCompanionMonth, companionMonthStart } from "./insights-transforms";
-import {
-  listMediaRatingAnalyticsRowsForUser,
-  listMediaWatchActivityAnalyticsRowsForUser,
-} from "./media";
-import { listSeasonEpisodeCounts, watchedShowIds } from "./stats";
 import {
   buildWatchingShows,
   type WatchingEpisodeRow,
@@ -17,31 +11,6 @@ import {
 
 const pageSize = 1000;
 const idChunkSize = 100;
-
-export async function getCompanionMonth(now: Date) {
-  const user = await requireUser();
-  const since = companionMonthStart(now).toISOString();
-  const [recentRows, ratingRows] = await Promise.all([
-    listMediaWatchActivityAnalyticsRowsForUser(user.id, "all", { since }),
-    listMediaRatingAnalyticsRowsForUser(user.id, "all"),
-  ]);
-
-  // A season finished in these months may have been started earlier.
-  const showIds = watchedShowIds(recentRows.filter((row) => row.with_companion));
-  const [olderRows, seasonCounts] = await Promise.all([
-    showIds.length > 0
-      ? listMediaWatchActivityAnalyticsRowsForUser(user.id, "all", { before: since, mediaIds: showIds })
-      : [],
-    listSeasonEpisodeCounts(showIds),
-  ]);
-
-  return buildCompanionMonth({
-    watchRows: [...olderRows, ...recentRows],
-    seasonCounts,
-    ratingRows,
-    now,
-  });
-}
 
 // Every followed show with an aired, unwatched episode. Archived shows only when asked for.
 export async function listUpNextShows({ includeArchived }: { includeArchived: boolean }) {

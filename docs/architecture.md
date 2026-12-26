@@ -60,7 +60,7 @@ combined surfaces should be:
 ```text
 /library?type=all|movie|show
 /wishlist?type=all|movie|show
-/insights?type=all|movie|show
+/insights?year=YYYY
 ```
 
 Internally, shared behavior belongs in `media` modules while domain-specific detail screens remain
@@ -591,8 +591,8 @@ For v1, online-first is fine. No offline mutation support is required.
   - `month` (`YYYY-MM`) takes precedence over `year` (`YYYY`) when both are present
 - `/to-watch`
 - `/insights` (`/stats` redirects here)
-  - `type=all|movie|show`, default `all`
-  - all-time totals come from `buildMediaLibraryStats`; companion habits and this-year numbers come
+  - `year`, default the latest year with a watch
+  - all-time totals come from `buildMediaLibraryStats`; year, companion and On this day numbers come
     from `buildInsights` in `lib/db/queries/insights-transforms.ts`, both fed by one `getMediaStatsInput`; season completion reads
     per-season totals from the `show_season_episode_counts` view
 
