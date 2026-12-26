@@ -20,7 +20,8 @@ import {
 } from "@/lib/db/mutations";
 import { getShowDetail } from "@/lib/db/queries";
 import { isAppError } from "@/lib/errors";
-import { toWatchContext, type WatchContextTarget } from "@/lib/media/watch-context";
+import { firstShowWatchTarget } from "@/lib/db/mutations/watch-context";
+import type { WatchContextTarget } from "@/lib/media/watch-context";
 import type { TmdbShowIngestPayload } from "@/lib/providers/tmdb/adapters";
 import { refreshShowEpisodesFromTmdb } from "@/lib/show/hydrate-show-episodes";
 import { normalizeTmdbId, watchDateToTimestamp } from "../action-utils";
@@ -160,7 +161,7 @@ export async function toggleEpisodeWatchedAction(
       source: "manual",
       watchedAt: new Date().toISOString(),
     });
-    target = { ids: [watchActivity.id], ...toWatchContext(watchActivity) };
+    target = await firstShowWatchTarget(showId, watchActivity ? 1 : 0);
   } else {
     await markMediaEpisodeUnwatched(showId, episodeId);
   }
@@ -176,20 +177,19 @@ export async function markSeasonWatchedAction(
   const { watch } = await markMediaSeasonWatched(showId, seasonNumber);
   revalidateShowState(showId);
   revalidatePath(`/show/${showId}/episodes`);
-  return watch;
+  return firstShowWatchTarget(showId, watch?.ids.length ?? 0);
 }
 
 export async function addEpisodeWatchDateAction(
   showId: string,
   episodeId: string,
   watchedDate: string,
-): Promise<WatchContextTarget> {
-  const { watchActivity } = await addMediaEpisodeWatchDate(showId, episodeId, {
+): Promise<void> {
+  await addMediaEpisodeWatchDate(showId, episodeId, {
     source: "manual",
     watchedAt: watchDateToTimestamp(watchedDate),
   });
   revalidateEpisodeState(showId, episodeId);
-  return { ids: [watchActivity.id], ...toWatchContext(watchActivity) };
 }
 
 export async function deleteEpisodeWatchActivityAction(

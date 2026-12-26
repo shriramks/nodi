@@ -544,9 +544,11 @@ Indexes:
 ### Watch context (companion and place)
 
 Each watch records whether it was with the companion and where (Home, Theatre, Flight, or unset).
-A sheet offers both right after marking watched and can be ignored. Movie watches start blank;
-episode watches copy the show's latest watch that has context. The line under a watch ("With Amele
-at Home") reopens the sheet, and Library bulk tagging can mark selected movies with the companion.
+Movies: a sheet offers both right after marking watched and can be ignored; the line under a watch
+("With Amele at Home") reopens it. Shows have one setting for the whole show, shown on the show and
+episode list screens; changing it rewrites every watch of the show, and new episode watches copy it
+without asking. The sheet opens on its own only for a show's first watch. Library bulk tagging can
+mark selected movies with the companion.
 Trakt sync only inserts watches, so it never overwrites these fields. Trakt lists named after the
 companion, a place or a streaming service are not imported as tags. Trakt Push also updates the
 companion, Theatre, Flight and Home lists on Trakt; titles with no watch are never removed.

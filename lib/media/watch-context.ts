@@ -7,8 +7,8 @@ export type WatchContext = {
   place: WatchPlace | null;
 };
 
-/** The watches one card edits (several when a whole season is marked). */
-export type WatchContextTarget = WatchContext & { ids: string[] };
+/** What one card edits: the listed watches, or with `showId` every watch of that show. */
+export type WatchContextTarget = WatchContext & { ids: string[]; showId?: string };
 
 export const emptyWatchContext: WatchContext = { withCompanion: false, place: null };
 

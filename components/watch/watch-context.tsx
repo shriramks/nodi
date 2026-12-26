@@ -7,6 +7,7 @@ import { saveWatchContextAction } from "@/app/(shell)/watch-context-actions";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { SheetSectionHeader } from "@/components/ui/section";
 import {
+  emptyWatchContext,
   toWatchContext,
   watchContextParts,
   watchPlaceLabels,
@@ -54,7 +55,7 @@ export function WatchContextProvider({
     setSheet({ ...sheet, target: { ...sheet.target, ...next } });
     startTransition(async () => {
       try {
-        await saveWatchContextAction(sheet.target.ids, next);
+        await saveWatchContextAction(sheet.target, next);
       } catch {
         setSheet((current) => (current ? previous : null));
         setError("Not saved. Try again.");
@@ -122,22 +123,64 @@ function Chip({ active, label, onClick }: { active: boolean; label: string; onCl
   );
 }
 
-/** "With Amele at Home" for one watch; tap to edit. */
+type ContextRow = { with_companion: boolean; place: WatchPlace | null };
+
+/** "With Amele at Home" for a movie watch; tap to edit. */
 export function WatchContextLine({
   subtitle,
   watch,
 }: {
   subtitle: string;
-  watch: { id: string; with_companion: boolean; place: WatchPlace | null };
+  watch: ContextRow & { id: string };
+}) {
+  return (
+    <ContextButton
+      context={toWatchContext(watch)}
+      subtitle={subtitle}
+      target={{ ids: [watch.id] }}
+    />
+  );
+}
+
+/** A show has one companion and place, shared by all its episodes' watches. */
+export function ShowContextLine({
+  showId,
+  watches,
+}: {
+  showId: string;
+  watches: Array<ContextRow & { watched_at: string }>;
+}) {
+  if (watches.length === 0) return null;
+
+  const latest = watches
+    .filter((watch) => watch.with_companion || watch.place)
+    .sort((left, right) => Date.parse(right.watched_at) - Date.parse(left.watched_at))[0];
+
+  return (
+    <ContextButton
+      context={latest ? toWatchContext(latest) : emptyWatchContext}
+      subtitle="Applies to the whole show"
+      target={{ ids: [], showId }}
+    />
+  );
+}
+
+function ContextButton({
+  context,
+  subtitle,
+  target,
+}: {
+  context: WatchContext;
+  subtitle: string;
+  target: { ids: string[]; showId?: string };
 }) {
   const { companion, open } = useWatchContext();
-  const context = toWatchContext(watch);
   const parts = watchContextParts(context, companion);
 
   return (
     <button
       className="flex min-h-11 items-center gap-1 text-left text-[13px] text-text-faint active:opacity-70"
-      onClick={() => open({ ids: [watch.id], ...context }, subtitle)}
+      onClick={() => open({ ...target, ...context }, subtitle)}
       type="button"
     >
       {parts.length === 0

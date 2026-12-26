@@ -18,8 +18,7 @@ import {
 } from "lucide-react";
 
 import { BottomSheet } from "@/components/ui/bottom-sheet";
-import { useWatchContext, WatchContextLine } from "@/components/watch/watch-context";
-import type { WatchPlace } from "@/lib/media/watch-context";
+import { useWatchContext } from "@/components/watch/watch-context";
 import { SectionHeader } from "@/components/ui/section";
 import {
   addEpisodeWatchDateAction,
@@ -32,8 +31,6 @@ import {
 type WatchActivity = {
   id: string;
   watched_at: string;
-  with_companion: boolean;
-  place: WatchPlace | null;
 };
 
 function todayDateValue() {
@@ -223,8 +220,7 @@ export function EpisodeHeaderControls({
   function logRewatch(date: string) {
     if (!date) return;
     run(
-      async () =>
-        open(await addEpisodeWatchDateAction(showId, episodeId, date), formatLogDate(date)),
+      () => addEpisodeWatchDateAction(showId, episodeId, date),
       "Watch date was not saved. Try again.",
     );
   }
@@ -550,12 +546,9 @@ function EpisodeWatchHistoryEditor({
                   className="flex min-h-11 items-center gap-2 border-b border-divider py-2 last:border-b-0"
                   key={log.id}
                 >
-                  <div className="min-w-0 flex-1">
-                    <p className="tabnum text-[15px] font-semibold text-foreground">
-                      {formatLogDate(log.watched_at)}
-                    </p>
-                    <WatchContextLine subtitle={formatLogDate(log.watched_at)} watch={log} />
-                  </div>
+                  <span className="tabnum flex-1 text-[15px] font-semibold text-foreground">
+                    {formatLogDate(log.watched_at)}
+                  </span>
                   <button
                     aria-label="Edit watch date"
                     className="grid h-11 w-11 place-items-center text-text-muted active:opacity-60 disabled:opacity-40"
@@ -607,17 +600,13 @@ function EpisodeWatchDateForm({
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const today = todayDateValue();
-  const { open } = useWatchContext();
 
   function handleAdd() {
     if (!watchedDate) return;
     setError(null);
     startTransition(async () => {
       try {
-        open(
-          await addEpisodeWatchDateAction(showId, episodeId, watchedDate),
-          formatLogDate(parseLocalDate(watchedDate).toISOString()),
-        );
+        await addEpisodeWatchDateAction(showId, episodeId, watchedDate);
       } catch {
         setError("Watch date was not saved. Try again.");
       }

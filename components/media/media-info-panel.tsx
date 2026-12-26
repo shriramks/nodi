@@ -20,6 +20,7 @@ type MediaInfoPanelProps = {
   statusClassName?: string | null;
   showDoneIcon?: boolean;
   statusOverride?: ReactNode;
+  contextLine?: ReactNode;
 };
 
 export function MediaInfoPanel({
@@ -38,6 +39,7 @@ export function MediaInfoPanel({
   statusClassName,
   showDoneIcon = false,
   statusOverride,
+  contextLine,
 }: MediaInfoPanelProps) {
   const metaLine = [
     releaseYear,
@@ -79,6 +81,7 @@ export function MediaInfoPanel({
         {metaLine ? <p className="text-[13px] leading-[1.35] text-text-2">{metaLine}</p> : null}
 
         {statusNode}
+        {contextLine}
 
         <div className="flex flex-wrap items-center gap-2.5 pt-0.5">
           {ratingPicker ?? (personalRating !== undefined ? <PersonalRating rating={personalRating} /> : null)}

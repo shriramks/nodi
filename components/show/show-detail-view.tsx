@@ -21,6 +21,7 @@ import {
   type RefreshResult,
 } from "@/components/show/show-state-actions";
 import type { Episode, MediaStatus, MediaWatchActivity, Tag } from "@/lib/db/types";
+import { ShowContextLine } from "@/components/watch/watch-context";
 import { countShowProgress } from "@/lib/show/progress";
 import { formatDate, getTmdbRating, languageDisplayName } from "@/lib/media/format";
 
@@ -118,6 +119,16 @@ export function ShowDetailView({
         personalRating={show.personalRating}
         ratingPicker={ratingPicker}
         statusLabel={statusLabel}
+        contextLine={
+          show.id ? (
+            <ShowContextLine
+              showId={show.id}
+              watches={(show.seasons ?? []).flatMap((season) =>
+                season.episodes.flatMap((episode) => episode.watchActivity ?? []),
+              )}
+            />
+          ) : null
+        }
         statusClassName={statusColour}
         showDoneIcon={resolvedStatus === "done"}
       />

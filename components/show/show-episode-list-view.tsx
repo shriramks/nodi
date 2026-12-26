@@ -11,7 +11,7 @@ import { CollapsibleSeason } from "@/components/show/collapsible-season";
 import { episodeDomId, SeasonPill } from "@/components/show/season-pill";
 import { MediaInfoPanel } from "@/components/media/media-info-panel";
 import { SeasonRatingSheet } from "@/components/show/show-state-actions";
-import { useWatchContext } from "@/components/watch/watch-context";
+import { ShowContextLine, useWatchContext } from "@/components/watch/watch-context";
 import type { WatchContextTarget } from "@/lib/media/watch-context";
 import {
   AutoSyncFailedNotice,
@@ -152,6 +152,14 @@ export function ShowEpisodeListView({
         personalRating={show.personalRating}
         ratingPicker={ratingPicker}
         statusLabel={countLine ? `${headingLabel} · ${countLine}` : null}
+        contextLine={
+          <ShowContextLine
+            showId={show.id}
+            watches={show.seasons.flatMap((season) =>
+              season.episodes.flatMap((episode) => episode.watchActivity ?? []),
+            )}
+          />
+        }
         statusClassName={
           status === "done" ? "text-watched" : status === "stopped" ? "text-text-muted" : "text-accent"
         }
