@@ -269,11 +269,11 @@ Rules:
 ### BottomPillNav
 
 ```text
-[RetroTvIcon Library] [Play Up Next] [Bookmark Wishlist] [BarChart2 Insights]   (+)   <- expanded: 4-tab pill + separate Add FAB
-     [Library]         [Up Next]            [Wishlist]         [Insights]          +    <- collapsed: icon-only pill + FAB tucked in
+[Play Up Next] [RetroTvIcon Library] [Bookmark Wishlist] [BarChart2 Insights]   (+)   <- expanded: 4-tab pill + separate Add FAB
+     [Up Next]         [Library]            [Wishlist]         [Insights]          +    <- collapsed: icon-only pill + FAB tucked in
 ```
 
-The nav is two elements, not one: a 4-tab pill (Library / Up Next / Wishlist / Insights) and a separate circular
+The nav is two elements, not one: a 4-tab pill (Up Next / Library / Wishlist / Insights) and a separate circular
 "Add" button next to it. The Add button is not a 4th pill item — it routes to `/search` (the TMDB
 search-and-ingest flow for adding a new movie or show), so its icon is `Plus`, not `Search`, and it
 uses `bg-accent text-black` like other primary CTAs rather than the pill's `bg-accent/10 text-accent`

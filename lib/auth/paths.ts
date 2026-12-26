@@ -1,5 +1,5 @@
 export const AUTH_ROUTE = "/auth";
-export const DEFAULT_AUTHENTICATED_PATH = "/library";
+export const DEFAULT_AUTHENTICATED_PATH = "/watching";
 
 const protectedRoutePrefixes = [
   "/watching",

@@ -674,8 +674,8 @@ Reason:
 - multi-select: same Select flow; bulk bar offers Tag, Rate, and Mark Watched
 
 ### Up Next
-- tab destination at `/watching`, second in the bottom nav (Library / Up Next / Wishlist / Insights);
-  the app still opens to Library
+- tab destination at `/watching`, first in the bottom nav (Up Next / Library / Wishlist / Insights);
+  the app opens to it
 - every followed show with an aired, unwatched episode (specials excluded); no cap; movies never appear
 - ordered by the later of the last watch and the newest aired unwatched episode, so a new season
   brings a show back to the top; the first is the "Continue" card, the rest a poster grid with episodes left
