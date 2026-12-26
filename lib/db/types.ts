@@ -818,19 +818,25 @@ export type InsightsTitle = {
   rating: number | null;
 };
 
-// `companion` covers only watches with the viewing companion (the "Amele" tag).
+// `companion` covers only watches with the viewing companion (the "Amele" tag). The previous figures
+// are for the year before (up to the same date for the current year).
 export type InsightsYear = {
   year: number;
-  isCurrent: boolean;
   runtimeMinutes: number;
   previousRuntimeMinutes: number | null;
   favourites: InsightsTitle[];
   companion: {
-    titleCount: number;
     runtimeMinutes: number;
-    topWeekday: string | null;
-    longestDay: { date: string; runtimeMinutes: number } | null;
-    fastestSeason: { title: string; seasonNumber: number; days: number } | null;
+    previousRuntimeMinutes: number | null;
+    days: number;
+    previousDays: number | null;
+    sharePercent: number | null;
+    biggestMonth: { month: number; runtimeMinutes: number } | null;
+    longestStreak: number | null;
+    topShow: { title: string; runtimeMinutes: number } | null;
+    longestMovie: { title: string; runtimeMinutes: number } | null;
+    oldestTitle: { title: string; releaseYear: number } | null;
+    tmdbGap: { title: string; rating: number; tmdbRating: number } | null;
   } | null;
 };
 

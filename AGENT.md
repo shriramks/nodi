@@ -192,9 +192,8 @@ files, then inspect only direct imports, direct callers, or the relevant route b
 - All-time totals: `buildMediaLibraryStats()` in `lib/db/queries/stats-transforms.ts`
   (`movieCount`, `showCount`, `movieRuntimeMinutes`, `showRuntimeMinutes`).
 - Everything else: `buildInsights()` in `lib/db/queries/insights-transforms.ts`.
-  - A title is a movie or a fully watched season, never an episode. Season completeness comes from
-    `listSeasonEpisodeCounts()` in `lib/db/queries/stats.ts`. Dates are UTC.
-  - Episodes of a show sharing a timestamp are bulk marks, excluded from day and season records.
+  - Dates are UTC.
+  - Episodes of a show sharing a timestamp are bulk marks, excluded from day and month records.
 - Dropped on purpose: genre treemap, language donut, tag selector, rating distribution, over-time
   chart, theatre/flight counts, title counts in year comparisons.
 

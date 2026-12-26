@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Film, Heart } from "lucide-react";
+import { ArrowDown, ArrowUp, Film, Heart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -8,8 +8,8 @@ import type { Insights, InsightsTitle, InsightsYear, LibraryStats } from "@/lib/
 import { PosterCard } from "@/components/movie/poster-card";
 import { SettingsSheet } from "@/components/settings/settings-sheet";
 import { InsightRow, InsightRows } from "@/components/ui/insight-row";
-import { PageHeader, Section, SectionHeader } from "@/components/ui/section";
-import { companionLabel, formatHours, formatRuntime } from "@/lib/media/format";
+import { PageHeader, Section, SectionHeader, SectionScrollBleed } from "@/components/ui/section";
+import { companionLabel, formatDaysHours, formatRuntime } from "@/lib/media/format";
 import { tmdbImage } from "@/lib/providers/tmdb/images";
 
 export const metadata: Metadata = {
@@ -56,7 +56,7 @@ export default async function InsightsPage({
                   <SectionHeader>
                     With {companion} in {insights.year.year}
                   </SectionHeader>
-                  <CompanionRows totals={insights.year.companion} />
+                  <CompanionRows totals={insights.year.companion} year={insights.year.year} />
                 </Section>
               )}
             </>
@@ -109,39 +109,53 @@ function AllTime({ stats }: { stats: LibraryStats }) {
 
 function YearPicker({ years, selected }: { years: number[]; selected: number }) {
   return (
-    <nav aria-label="Year" className="flex overflow-x-auto rounded-xl bg-surface p-1">
-      {years.map((year) => (
-        <Link
-          key={year}
-          href={`/insights?year=${year}`}
-          replace
-          scroll={false}
-          aria-current={year === selected ? "page" : undefined}
-          className={[
-            "tabnum flex min-h-11 min-w-16 flex-1 items-center justify-center rounded-lg text-[13px]",
-            year === selected ? "bg-accent/10 font-semibold text-accent" : "text-text-2 active:opacity-70",
-          ].join(" ")}
-        >
-          {year}
-        </Link>
-      ))}
-    </nav>
+    <SectionScrollBleed>
+      <nav aria-label="Year" className="flex gap-2">
+        {years.map((year) => (
+          <Link
+            key={year}
+            href={`/insights?year=${year}`}
+            replace
+            scroll={false}
+            aria-current={year === selected ? "page" : undefined}
+            className={[
+              "tabnum flex h-9 shrink-0 items-center rounded-full border px-4 text-[13px] active:opacity-70",
+              year === selected
+                ? "border-transparent bg-accent/15 font-semibold text-accent"
+                : "border-border bg-surface text-text-2",
+            ].join(" ")}
+          >
+            {year}
+          </Link>
+        ))}
+      </nav>
+    </SectionScrollBleed>
   );
 }
 
 function YearTotal({ year }: { year: InsightsYear }) {
   const change =
-    year.previousRuntimeMinutes === null ? null : year.runtimeMinutes - year.previousRuntimeMinutes;
+    year.previousRuntimeMinutes === null ? 0 : year.runtimeMinutes - year.previousRuntimeMinutes;
+  const Arrow = change < 0 ? ArrowDown : ArrowUp;
 
   return (
-    <div className="rounded-2xl bg-surface p-4">
-      <p className="tabnum text-[32px] font-bold leading-[1.1]">{formatHours(year.runtimeMinutes)}</p>
-      {change !== null && (
-        <p className="tabnum mt-1 text-[13px] leading-[1.4] text-text-2">
-          {change < 0 ? "-" : "+"}
-          {formatHours(Math.abs(change))} vs {year.year - 1}
-          {year.isCurrent ? " at this date" : ""}
+    <div className="flex items-end justify-between gap-3 rounded-2xl bg-surface p-4">
+      <div>
+        <p className="tabnum text-[32px] font-bold leading-[1.1]">
+          {formatDaysHours(year.runtimeMinutes)}
         </p>
+        <p className="mt-1 text-[13px] leading-[1.4] text-text-2">watched in {year.year}</p>
+      </div>
+      {Math.abs(change) >= 30 && (
+        <div className="text-right">
+          <p className="tabnum flex items-center justify-end gap-1 text-[22px] font-bold leading-[1.2]">
+            <Arrow aria-hidden="true" className="h-5 w-5" strokeWidth={2.4} />
+            {formatDaysHours(Math.abs(change))}
+          </p>
+          <p className="mt-1 text-[13px] leading-[1.4] text-text-2">
+            {change < 0 ? "less" : "more"} than {year.year - 1}
+          </p>
+        </div>
       )}
     </div>
   );
@@ -170,37 +184,78 @@ function Favourites({ titles }: { titles: InsightsTitle[] }) {
   );
 }
 
-function CompanionRows({ totals }: { totals: NonNullable<InsightsYear["companion"]> }) {
-  const { fastestSeason, longestDay } = totals;
+function CompanionRows({
+  totals,
+  year,
+}: {
+  totals: NonNullable<InsightsYear["companion"]>;
+  year: number;
+}) {
+  const { biggestMonth, longestMovie, longestStreak, oldestTitle, tmdbGap, topShow } = totals;
+  const timeChange =
+    totals.previousRuntimeMinutes === null
+      ? 0
+      : totals.runtimeMinutes - totals.previousRuntimeMinutes;
+  const dayChange = totals.previousDays === null ? 0 : totals.days - totals.previousDays;
 
   return (
     <InsightRows>
       <InsightRow
-        value={`${totals.titleCount} · ${formatHours(totals.runtimeMinutes)}`}
-        description="titles and time together"
+        value={formatDaysHours(totals.runtimeMinutes)}
+        description={
+          Math.abs(timeChange) >= 30
+            ? `together, ${formatDaysHours(Math.abs(timeChange))} ${timeChange < 0 ? "less" : "more"} than ${year - 1}`
+            : "together"
+        }
       />
-      {totals.topWeekday && (
-        <InsightRow value={totals.topWeekday} description="day you watch together most" />
-      )}
-      {longestDay && (
+      {totals.days > 0 && (
         <InsightRow
-          value={shortDate(longestDay.date)}
-          description={`longest day, ${formatRuntime(longestDay.runtimeMinutes)}`}
+          value={totals.days}
+          description={
+            dayChange !== 0
+              ? `days together, ${Math.abs(dayChange)} ${dayChange < 0 ? "fewer" : "more"} than ${year - 1}`
+              : "days together"
+          }
         />
       )}
-      {fastestSeason && (
+      {totals.sharePercent !== null && (
+        <InsightRow value={`${totals.sharePercent}%`} description="of your watching was together" />
+      )}
+      {biggestMonth && (
         <InsightRow
-          value={`${fastestSeason.days} ${fastestSeason.days === 1 ? "day" : "days"}`}
-          description={`fastest season, ${fastestSeason.title} S${fastestSeason.seasonNumber}`}
+          value={monthName(biggestMonth.month)}
+          description={`biggest month, ${formatDaysHours(biggestMonth.runtimeMinutes)}`}
+        />
+      )}
+      {longestStreak && <InsightRow value={`${longestStreak} days`} description="longest streak" />}
+      {topShow && (
+        <InsightRow
+          value={topShow.title}
+          description={`most watched show, ${formatDaysHours(topShow.runtimeMinutes)}`}
+        />
+      )}
+      {longestMovie && (
+        <InsightRow
+          value={longestMovie.title}
+          description={`longest movie, ${formatRuntime(longestMovie.runtimeMinutes)}`}
+        />
+      )}
+      {oldestTitle && (
+        <InsightRow value={oldestTitle.title} description={`oldest title, ${oldestTitle.releaseYear}`} />
+      )}
+      {tmdbGap && (
+        <InsightRow
+          value={tmdbGap.title}
+          description={`you gave ${Math.round(tmdbGap.rating)}, TMDB ${tmdbGap.tmdbRating.toFixed(1)}`}
         />
       )}
     </InsightRows>
   );
 }
 
-function shortDate(iso: string) {
-  return new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", timeZone: "UTC" }).format(
-    new Date(iso),
+function monthName(month: number) {
+  return new Intl.DateTimeFormat("en-US", { month: "long", timeZone: "UTC" }).format(
+    new Date(Date.UTC(2000, month, 1)),
   );
 }
 

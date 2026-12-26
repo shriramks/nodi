@@ -231,8 +231,8 @@ Practical rule:
 - metadata ingestion and scheduled sync should run through server-side privileged access
 
 `supabase/migrations/20261226120000_add_show_season_episode_counts.sql` adds the
-`show_season_episode_counts` view (`security_invoker`, so `episodes` RLS applies). `/insights` and
-`/watching` read it to judge season completion instead of loading every episode row.
+`show_season_episode_counts` view (`security_invoker`, so `episodes` RLS applies). The app no longer
+reads it, since Insights stopped counting completed seasons.
 
 `supabase/migrations/20261226150000_add_archive_handling.sql` adds `user_media.trakt_dropped_at` (set
 while the show is on Trakt's dropped list because of Nodi), makes the completion trigger keep a

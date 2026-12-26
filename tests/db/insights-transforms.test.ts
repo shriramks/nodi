@@ -38,7 +38,6 @@ function episode(showId: string, number: number, watchedAt: string): MediaStatsW
 function build(watchRows: MediaStatsWatchRow[], year?: number) {
   return buildInsights({
     watchRows,
-    seasonCounts: [{ show_id: "show", season_number: 1, episode_count: 2 }],
     ratingRows: [
       { media_id: "good", personal_rating: 9 },
       { media_id: "fine", personal_rating: 6 },
@@ -69,33 +68,42 @@ describe("buildInsights", () => {
     expect(build(rows).year?.favourites.map((title) => title.mediaId)).toEqual(["good", "fine"]);
   });
 
-  it("finds the longest day, top weekday and fastest season together", () => {
+  it("builds the companion figures for the year", () => {
     const rows = [
       episode("show", 1, "2026-11-07T18:00:00Z"),
-      episode("show", 2, "2026-11-09T18:00:00Z"),
-      movie("a", "2026-11-09T21:00:00Z"),
+      episode("show", 2, "2026-11-08T18:00:00Z"),
+      movie("good", "2026-11-09T21:00:00Z"),
       movie("solo", "2026-11-10T21:00:00Z", false),
+      movie("before", "2025-02-01T20:00:00Z"),
     ];
+    rows[2].media_items!.tmdb_vote_average = 6.5;
 
     expect(build(rows).year?.companion).toEqual({
-      titleCount: 2,
       runtimeMinutes: 240,
-      topWeekday: "Monday",
-      longestDay: { date: "2026-11-09T00:00:00.000Z", runtimeMinutes: 180 },
-      fastestSeason: { title: "show", seasonNumber: 1, days: 3 },
+      previousRuntimeMinutes: 120,
+      days: 3,
+      previousDays: 1,
+      sharePercent: 67,
+      biggestMonth: { month: 10, runtimeMinutes: 240 },
+      longestStreak: 3,
+      topShow: { title: "show", runtimeMinutes: 120 },
+      longestMovie: { title: "good", runtimeMinutes: 120 },
+      oldestTitle: { title: "good", releaseYear: 2020 },
+      tmdbGap: { title: "good", rating: 9, tmdbRating: 6.5 },
     });
   });
 
-  it("ignores episodes marked in one go for days and seasons", () => {
+  it("counts bulk-marked episodes as time but not as days", () => {
     const rows = [
       episode("show", 1, "2026-11-07T18:00:00Z"),
       episode("show", 2, "2026-11-07T18:00:00Z"),
     ];
 
     expect(build(rows).year?.companion).toMatchObject({
-      titleCount: 1,
-      longestDay: null,
-      fastestSeason: null,
+      runtimeMinutes: 120,
+      days: 0,
+      biggestMonth: null,
+      longestStreak: null,
     });
   });
 
@@ -110,27 +118,12 @@ describe("buildInsights", () => {
     expect(build([movie("a", "2025-12-25T10:00:00Z")]).onThisDay).toBeNull();
   });
 
-  it("counts a completed season as one title and ignores partial seasons", () => {
-    const partial = { ...episode("show", 3, "2026-06-01T20:00:00Z"), episodes: { runtime_minutes: 60, season_number: 2 } };
-    const insights = buildInsights({
-      watchRows: [episode("show", 1, "2026-05-01T20:00:00Z"), episode("show", 2, "2026-05-02T20:00:00Z"), partial],
-      seasonCounts: [
-        { show_id: "show", season_number: 1, episode_count: 2 },
-        { show_id: "show", season_number: 2, episode_count: 2 },
-      ],
-      ratingRows: [],
-      now,
-    });
-
-    expect(insights.year?.companion).toMatchObject({ titleCount: 1, runtimeMinutes: 180 });
-  });
-
   it("counts only the watches marked as with the companion", () => {
     const rows = [movie("a", "2026-03-01T20:00:00Z"), movie("a", "2026-04-01T20:00:00Z", false)];
 
     expect(build(rows).year).toMatchObject({
       runtimeMinutes: 240,
-      companion: { titleCount: 1, runtimeMinutes: 120 },
+      companion: { runtimeMinutes: 120, days: 1 },
     });
   });
 });

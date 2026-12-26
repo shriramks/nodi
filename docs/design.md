@@ -160,13 +160,14 @@ Page routes should normally start with `PageHeader` from `components/ui/section.
 
 - All-time is one slim `bg-surface` card with three figures: total, movies, shows (17px bold duration,
   13px label).
-- Year picker: segmented control on `bg-surface`, selected `bg-accent/10 text-accent`; scrolls when the
-  years do not fit. Under it a card with the year's hours (32px) and the change line.
-- Year figures are in whole hours; all-time and longest day use days, hours and minutes. Values are
-  never accent-coloured.
+- Year picker: filter chips (36px, selected `bg-accent/15 text-accent`), scrolling sideways. Under it a
+  card with the year's time (32px) on the left and, on the right, an arrow, the difference (22px) and
+  "more than" / "less than" the year before. No red or green.
+- Year figures are in days and whole hours; all-time uses days, hours and minutes. Values are never
+  accent-coloured.
 - Favourites: three `PosterCard`s with a heart and whole-number rating under each.
 - "With <companion> in <year>" is a list of sentence rows (`InsightRows` / `InsightRow` in
-  `components/ui/insight-row.tsx`): bold value left, muted description right, never reversed. The
+  `components/ui/insight-row.tsx`): bold value left, 15px muted description right, never reversed. The
   value column is sized to the widest value (capped at 10rem) and never wraps.
 - On this day: one card with a small poster, title and `year · with <companion> · rating`.
 - Descriptions use short sentences and commas, no em-dashes. Rows with no data are hidden.

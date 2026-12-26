@@ -6,42 +6,24 @@ import {
   type MediaStatsWatchRow,
 } from "./stats-transforms";
 
-const weekdayLabels = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 const dayMs = 86_400_000;
 const favouriteCount = 3;
 
 type DatedRow = { row: MediaStatsWatchRow; ts: number };
 
-export type SeasonEpisodeCount = { show_id: string; season_number: number; episode_count: number };
-
-// A season counts as one title once every episode in it has been watched; `ts` is when the last
-// episode was first watched.
-type CompletedSeason = {
-  showId: string;
-  seasonNumber: number;
-  title: string;
-  startTs: number;
-  ts: number;
-  withCompanion: boolean;
-  bulkMarked: boolean;
-};
-
 export function buildInsights({
   watchRows,
-  seasonCounts,
   ratingRows,
   year,
   now = new Date(),
 }: {
   watchRows: MediaStatsWatchRow[];
-  seasonCounts: SeasonEpisodeCount[];
   ratingRows: MediaStatsRatingRow[];
   year?: number;
   now?: Date;
 }): Insights {
   const datedRows = datedWatchRows(watchRows);
   const bulk = bulkMarkedRows(datedRows);
-  const seasons = completedSeasons(datedRows, seasonCounts, bulk);
   const ratings = new Map<string, number>();
   for (const row of ratingRows) {
     if (row.personal_rating !== null) ratings.set(row.media_id, row.personal_rating);
@@ -54,7 +36,7 @@ export function buildInsights({
 
   return {
     years,
-    year: selected === undefined ? null : buildYear(selected, datedRows, seasons, bulk, ratings, now),
+    year: selected === undefined ? null : buildYear(selected, datedRows, bulk, ratings, now),
     onThisDay: onThisDay(datedRows, bulk, ratings, now),
   };
 }
@@ -62,7 +44,6 @@ export function buildInsights({
 function buildYear(
   year: number,
   datedRows: DatedRow[],
-  seasons: CompletedSeason[],
   bulk: Set<MediaStatsWatchRow>,
   ratings: Map<string, number>,
   now: Date,
@@ -77,27 +58,46 @@ function buildYear(
 
   const rows = rowsInWindow(datedRows, window);
   const previousRows = rowsInWindow(datedRows, previous);
-  const together = rows.filter(({ row }) => row.with_companion);
-  const togetherSeasons = seasons.filter(
-    (season) => season.withCompanion && season.ts >= window.start && season.ts < window.end,
-  );
-
   return {
     year,
-    isCurrent,
     runtimeMinutes: totalMinutes(rows),
     previousRuntimeMinutes: previousRows.length > 0 ? totalMinutes(previousRows) : null,
     favourites: ratedTitles(rows, ratings).slice(0, favouriteCount),
-    companion:
-      together.length === 0
-        ? null
-        : {
-            titleCount: movieCount(together) + togetherSeasons.length,
-            runtimeMinutes: totalMinutes(together),
-            topWeekday: topWeekday(together),
-            longestDay: longestDay(together.filter(({ row }) => !bulk.has(row))),
-            fastestSeason: fastestSeason(togetherSeasons),
-          },
+    companion: buildCompanion(rows, previousRows, bulk, ratings),
+  };
+}
+
+// Time figures count every watch together; day and month records leave out bulk-marked episodes.
+function buildCompanion(
+  rows: DatedRow[],
+  previousRows: DatedRow[],
+  bulk: Set<MediaStatsWatchRow>,
+  ratings: Map<string, number>,
+): InsightsYear["companion"] {
+  const together = rows.filter(({ row }) => row.with_companion);
+  if (together.length === 0) return null;
+
+  const previousTogether = previousRows.filter(({ row }) => row.with_companion);
+  const hasPrevious = previousTogether.length > 0;
+  const dated = together.filter(({ row }) => !bulk.has(row));
+  const days = watchDays(dated);
+  const runtimeMinutes = totalMinutes(together);
+  const allMinutes = totalMinutes(rows);
+
+  return {
+    runtimeMinutes,
+    previousRuntimeMinutes: hasPrevious ? totalMinutes(previousTogether) : null,
+    days: days.length,
+    previousDays: hasPrevious
+      ? watchDays(previousTogether.filter(({ row }) => !bulk.has(row))).length
+      : null,
+    sharePercent: allMinutes > 0 ? Math.round((runtimeMinutes / allMinutes) * 100) : null,
+    biggestMonth: biggestMonth(dated),
+    longestStreak: longestStreak(days),
+    topShow: topShow(together),
+    longestMovie: longestMovie(together),
+    oldestTitle: oldestTitle(together),
+    tmdbGap: tmdbGap(together, ratings),
   };
 }
 
@@ -127,56 +127,12 @@ function rowsInWindow(rows: DatedRow[], window: { start: number; end: number }) 
   return rows.filter(({ ts }) => ts >= window.start && ts < window.end);
 }
 
-function completedSeasons(
-  rows: DatedRow[],
-  seasonCounts: SeasonEpisodeCount[],
-  bulk: Set<MediaStatsWatchRow>,
-): CompletedSeason[] {
-  const firstWatched = new Map<string, Map<string, DatedRow>>();
-  const companionSeasons = new Set<string>();
-  for (const dated of rows) {
-    const { row, ts } = dated;
-    const seasonNumber = row.episodes?.season_number;
-    if (!row.episode_id || seasonNumber === undefined) continue;
-    const key = `${row.media_id}:${seasonNumber}`;
-    if (row.with_companion) companionSeasons.add(key);
-    const episodes = firstWatched.get(key) ?? new Map<string, DatedRow>();
-    const existing = episodes.get(row.episode_id);
-    if (!existing || ts < existing.ts) episodes.set(row.episode_id, dated);
-    firstWatched.set(key, episodes);
-  }
-
-  return seasonCounts.flatMap(({ show_id, season_number, episode_count }) => {
-    const key = `${show_id}:${season_number}`;
-    const episodes = firstWatched.get(key);
-    if (!episodes || episodes.size < episode_count) return [];
-    const watches = Array.from(episodes.values());
-    return [
-      {
-        showId: show_id,
-        seasonNumber: season_number,
-        title: titleOf(watches[0].row),
-        startTs: Math.min(...watches.map(({ ts }) => ts)),
-        ts: Math.max(...watches.map(({ ts }) => ts)),
-        withCompanion: companionSeasons.has(key),
-        bulkMarked: watches.some(({ row }) => bulk.has(row)),
-      },
-    ];
-  });
-}
-
 function titleOf(row: MediaStatsWatchRow) {
   return row.media_items?.title?.trim() || "Untitled";
 }
 
 function totalMinutes(rows: DatedRow[]) {
   return rows.reduce((total, { row }) => total + mediaWatchRuntime(row), 0);
-}
-
-function movieCount(rows: DatedRow[]) {
-  return new Set(
-    rows.filter(({ row }) => row.media_items?.type !== "show").map(({ row }) => row.media_id),
-  ).size;
 }
 
 function toTitle({ row }: DatedRow, ratings: Map<string, number>): InsightsTitle {
@@ -204,38 +160,73 @@ function ratedTitles(rows: DatedRow[], ratings: Map<string, number>) {
     .map((dated) => toTitle(dated, ratings));
 }
 
-// Ranked by time watched; the earlier day of the week wins a tie.
-function topWeekday(rows: DatedRow[]) {
-  const minutes = new Array<number>(7).fill(0);
-  for (const { row, ts } of rows) minutes[new Date(ts).getUTCDay()] += mediaWatchRuntime(row);
-  const most = Math.max(...minutes);
-  return most > 0 ? weekdayLabels[minutes.indexOf(most)] : null;
+function watchDays(rows: DatedRow[]) {
+  return Array.from(new Set(rows.map(({ ts }) => Math.floor(ts / dayMs)))).sort((a, b) => a - b);
 }
 
-// A later day wins a tie.
-function longestDay(rows: DatedRow[]) {
-  const days = new Map<number, number>();
-  for (const { row, ts } of rows) {
-    const day = Math.floor(ts / dayMs) * dayMs;
-    days.set(day, (days.get(day) ?? 0) + mediaWatchRuntime(row));
-  }
-  let best: { ts: number; runtimeMinutes: number } | null = null;
-  for (const [ts, runtimeMinutes] of Array.from(days).sort((a, b) => a[0] - b[0])) {
-    if (runtimeMinutes > 0 && (!best || runtimeMinutes >= best.runtimeMinutes)) {
-      best = { ts, runtimeMinutes };
-    }
-  }
-  return best && { date: new Date(best.ts).toISOString(), runtimeMinutes: best.runtimeMinutes };
+// Consecutive calendar days; a single day is not a streak.
+function longestStreak(days: number[]) {
+  let longest = 0;
+  let current = 0;
+  days.forEach((day, index) => {
+    current = index > 0 && day === days[index - 1] + 1 ? current + 1 : 1;
+    longest = Math.max(longest, current);
+  });
+  return longest > 1 ? longest : null;
 }
 
-// Calendar days from the first to the last episode, both counted. A later season wins a tie.
-function fastestSeason(seasons: CompletedSeason[]) {
-  const days = (season: CompletedSeason) =>
-    Math.floor(season.ts / dayMs) - Math.floor(season.startTs / dayMs) + 1;
-  const [best] = seasons
-    .filter((season) => !season.bulkMarked && season.seasonNumber > 0)
-    .sort((a, b) => days(a) - days(b) || b.ts - a.ts);
-  return best ? { title: best.title, seasonNumber: best.seasonNumber, days: days(best) } : null;
+// A later month wins a tie.
+function biggestMonth(rows: DatedRow[]) {
+  const months = new Array<number>(12).fill(0);
+  for (const { row, ts } of rows) months[new Date(ts).getUTCMonth()] += mediaWatchRuntime(row);
+  const most = Math.max(...months);
+  return most > 0 ? { month: months.lastIndexOf(most), runtimeMinutes: most } : null;
+}
+
+function topShow(rows: DatedRow[]) {
+  const shows = new Map<string, { title: string; runtimeMinutes: number }>();
+  for (const { row } of rows) {
+    if (row.media_items?.type !== "show") continue;
+    const show = shows.get(row.media_id) ?? { title: titleOf(row), runtimeMinutes: 0 };
+    show.runtimeMinutes += mediaWatchRuntime(row);
+    shows.set(row.media_id, show);
+  }
+  const [best] = Array.from(shows.values()).sort((a, b) => b.runtimeMinutes - a.runtimeMinutes);
+  return best && best.runtimeMinutes > 0 ? best : null;
+}
+
+function longestMovie(rows: DatedRow[]) {
+  const [best] = rows
+    .filter(({ row }) => row.media_items?.type !== "show")
+    .map(({ row, ts }) => ({ title: titleOf(row), runtimeMinutes: mediaWatchRuntime(row), ts }))
+    .sort((a, b) => b.runtimeMinutes - a.runtimeMinutes || b.ts - a.ts);
+  return best && best.runtimeMinutes > 0
+    ? { title: best.title, runtimeMinutes: best.runtimeMinutes }
+    : null;
+}
+
+function oldestTitle(rows: DatedRow[]) {
+  const [best] = rows
+    .flatMap(({ row, ts }) => {
+      const releaseYear = row.media_items?.release_year;
+      return typeof releaseYear === "number" ? [{ title: titleOf(row), releaseYear, ts }] : [];
+    })
+    .sort((a, b) => a.releaseYear - b.releaseYear || b.ts - a.ts);
+  return best ? { title: best.title, releaseYear: best.releaseYear } : null;
+}
+
+// The title where the user's rating is furthest from TMDB's, either way, by at least a point.
+function tmdbGap(rows: DatedRow[], ratings: Map<string, number>) {
+  const [best] = rows
+    .flatMap(({ row, ts }) => {
+      const rating = ratings.get(row.media_id);
+      const tmdbRating = Number(row.media_items?.tmdb_vote_average ?? 0);
+      if (rating === undefined || tmdbRating <= 0) return [];
+      return [{ title: titleOf(row), rating, tmdbRating, gap: Math.abs(rating - tmdbRating), ts }];
+    })
+    .filter((item) => item.gap >= 1)
+    .sort((a, b) => b.gap - a.gap || b.ts - a.ts);
+  return best ? { title: best.title, rating: best.rating, tmdbRating: best.tmdbRating } : null;
 }
 
 // Watched on today's date in an earlier year: the highest rated, then the most recent.

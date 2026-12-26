@@ -48,9 +48,9 @@ export function formatRuntime(minutes: number) {
   return `${remainingMinutes}m`;
 }
 
-// Whole hours, for year figures; minutes only when under an hour.
-export function formatHours(minutes: number) {
-  return minutes < 60 ? `${Math.round(minutes)}m` : `${Math.round(minutes / 60)}h`;
+// Days and whole hours, for year figures; minutes only when under an hour.
+export function formatDaysHours(minutes: number) {
+  return formatRuntime(minutes < 60 ? minutes : Math.round(minutes / 60) * 60);
 }
 
 export function companionLabel(tagName: string) {

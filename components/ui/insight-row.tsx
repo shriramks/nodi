@@ -19,7 +19,7 @@ export function InsightRow({
       >
         {value}
       </p>
-      <p className="min-w-0 text-[14px] leading-[1.35] text-text-2">{description}</p>
+      <p className="min-w-0 text-[15px] leading-[1.35] text-text-2">{description}</p>
     </div>
   );
 }

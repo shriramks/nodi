@@ -593,8 +593,7 @@ For v1, online-first is fine. No offline mutation support is required.
 - `/insights` (`/stats` redirects here)
   - `year`, default the latest year with a watch
   - all-time totals come from `buildMediaLibraryStats`; year, companion and On this day numbers come
-    from `buildInsights` in `lib/db/queries/insights-transforms.ts`, both fed by one `getMediaStatsInput`; season completion reads
-    per-season totals from the `show_season_episode_counts` view
+    from `buildInsights` in `lib/db/queries/insights-transforms.ts`, both fed by one `getMediaStatsInput`
 
 ### Planned library routes
 
