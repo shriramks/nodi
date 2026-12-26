@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Archive, Film } from "lucide-react";
 
+import { PosterCard } from "@/components/movie/poster-card";
 import { SettingsSheet } from "@/components/settings/settings-sheet";
 import { NewEpisodeCheck } from "@/components/show/new-episode-check";
 import { PageHeader, Section, SectionHeader } from "@/components/ui/section";
@@ -47,9 +48,9 @@ export default async function UpNextPage({
           {others.length > 0 && (
             <Section className="pb-5">
               <SectionHeader>Also up next</SectionHeader>
-              <div className="divide-y divide-divider">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(96px,1fr))] gap-x-2 gap-y-3">
                 {others.map((show) => (
-                  <ShowRow key={show.id} show={show} />
+                  <ShowTile key={show.id} show={show} />
                 ))}
               </div>
             </Section>
@@ -130,26 +131,12 @@ function HeroCard({ show }: { show: WatchingShow }) {
   );
 }
 
-function ShowRow({ show }: { show: WatchingShow }) {
+function ShowTile({ show }: { show: WatchingShow }) {
   return (
-    <Link href={episodeHref(show)} className="flex items-center gap-3 py-3 active:opacity-70">
-      <div className="relative flex h-[72px] w-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-muted">
-        {show.posterPath ? (
-          <Image
-            alt=""
-            aria-hidden="true"
-            className="h-full w-full object-cover"
-            {...tmdbImage(show.posterPath, "gridPoster")}
-          />
-        ) : (
-          <Film aria-hidden="true" className="h-4 w-4 text-text-faint" strokeWidth={1.8} />
-        )}
-      </div>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[17px] font-semibold">{show.title}</p>
-        <p className="mt-1 truncate text-[13px] text-text-2">{episodeLabel(show)}</p>
-        <p className="tabnum mt-1 text-[11px] text-text-muted">{remainingLabel(show)}</p>
-      </div>
-    </Link>
+    <div>
+      <PosterCard movieId={show.id} title={show.title} posterPath={show.posterPath} href={episodeHref(show)} />
+      <p className="tabnum mt-1.5 text-center text-[13px] text-text-2">{show.remainingEpisodeCount} left</p>
+      {show.isArchived && <p className="text-center text-[11px] text-text-muted">Archived</p>}
+    </div>
   );
 }

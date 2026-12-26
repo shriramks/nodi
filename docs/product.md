@@ -678,7 +678,8 @@ Reason:
   the app still opens to Library
 - every followed show with an aired, unwatched episode (specials excluded); no cap; movies never appear
 - ordered by the later of the last watch and the newest aired unwatched episode, so a new season
-  brings a show back to the top; the first is the "Continue" card, the rest are rows with the next episode
+  brings a show back to the top; the first is the "Continue" card, the rest a poster grid with episodes left
+- an episode with no air date has not aired, here and when deciding whether a show is Done
 - opening it checks TMDB in the background for new episodes of every watching or done show not checked
   in the last day; a show marked done by hand returns when an episode airs after that
 - archived shows are hidden; the archive icon in the header lists them, marked "Archived"

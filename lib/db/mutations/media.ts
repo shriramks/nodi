@@ -800,15 +800,13 @@ async function getShowAutoCompletionState({
 }) {
   const supabase = await createSupabaseServerClient();
   const today = new Date().toISOString().slice(0, 10);
-  // Include episodes with no air_date (treat as aired) alongside those with air_date <= today.
-  // Future-dated episodes already in the DB are still excluded, which correctly keeps
-  // in-progress shows from auto-completing while there are unwatched upcoming episodes.
+  // Undated and future-dated episodes have not aired.
   const { data: episodes, error: episodesError } = await supabase
     .from("episodes")
     .select("id")
     .eq("show_id", mediaId)
     .neq("season_number", 0)
-    .or(`air_date.is.null,air_date.lte.${today}`);
+    .lte("air_date", today);
 
   if (episodesError) {
     console.error("[getShowAutoCompletionState] episodes query failed", { mediaId, userId, error: episodesError });

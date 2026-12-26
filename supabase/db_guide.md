@@ -238,3 +238,6 @@ Practical rule:
 while the show is on Trakt's dropped list because of Nodi), makes the completion trigger keep a
 `stopped` show stopped unless a non-`trakt_sync` watch is inserted, and adds `p_include_archived`
 (default false) to `list_media_library_movies_page`.
+
+`supabase/migrations/20261226160000_undated_episodes_not_aired.sql` makes the completion trigger
+count only episodes with an air date on or before today.

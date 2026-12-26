@@ -150,9 +150,9 @@ Page routes should normally start with `PageHeader` from `components/ui/section.
   accent on `bg-accent/10` while archived shows are listed) beside Settings. No filter pill.
 - "Continue" card: 16:9 backdrop, `p-4`, 20px semibold title, 13px next episode, progress bar, 11px
   "N left".
-- "Also up next": divided rows, 48x72 poster, 17px title, 13px next episode, 11px "N left"; no
-  progress bar. Card and rows both open the next episode.
-- Archived shows, when listed, prefix "N left" with "Archived".
+- "Also up next": the Library poster grid (`PosterCard`), 13px "N left" centred under each cover.
+  Card and covers both open the next episode.
+- Archived shows, when listed, say "Archived" (card: before "N left"; grid: a line under it).
 - The new-episode check runs after the page is shown and has no indicator.
 - No movies on this screen: movies have no in-progress state.
 

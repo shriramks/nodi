@@ -79,6 +79,17 @@ describe("buildWatchingShows", () => {
     expect(result.map((item) => item.id)).toEqual(["returned", "recent", "old"]);
   });
 
+  it("treats an episode with no air date as not aired", () => {
+    const result = buildWatchingShows({
+      showRows: [show("a", null)],
+      episodeRows: [episode("e1", "a", 1, 1, null)],
+      watchedEpisodeIds: new Set(),
+      today: "2026-10-02",
+    });
+
+    expect(result).toEqual([]);
+  });
+
   it("marks archived shows", () => {
     const [result] = buildWatchingShows({
       showRows: [show("a", null, "stopped")],

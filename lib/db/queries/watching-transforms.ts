@@ -17,7 +17,7 @@ export type WatchingEpisodeRow = {
 };
 
 // Specials (season 0) are hidden on show detail by default, so they never count toward progress or
-// become the next episode here. The next episode is the first unwatched, already-aired one in season order. Unaired episodes are
+// become the next episode here. The next episode is the first unwatched, already-aired one in season order. Unaired and undated episodes are
 // never "next", so a show that is waiting on new episodes shows no episode line.
 export function buildWatchingShows({
   showRows,
@@ -42,9 +42,10 @@ export function buildWatchingShows({
     const episodes = (episodesByShow.get(row.media_id) ?? []).filter((episode) => episode.season_number !== 0).sort(
       (a, b) => a.season_number - b.season_number || a.episode_number - b.episode_number,
     );
-    const next = episodes.find(
-      (episode) => !watchedEpisodeIds.has(episode.id) && (episode.air_date === null || episode.air_date <= today),
+    const unwatched = episodes.filter(
+      (episode) => !watchedEpisodeIds.has(episode.id) && episode.air_date !== null && episode.air_date <= today,
     );
+    const next = unwatched[0];
 
     if (!next) return [];
 
@@ -52,21 +53,14 @@ export function buildWatchingShows({
       id: row.media_id,
       isArchived: row.status === "stopped",
       // A newly aired episode moves a show up, as does watching one.
-      activityAt: latest(
-        row.last_watched_at,
-        episodes.findLast(
-          (episode) => !watchedEpisodeIds.has(episode.id) && episode.air_date !== null && episode.air_date <= today,
-        )?.air_date ?? null,
-      ),
+      activityAt: latest(row.last_watched_at, unwatched.at(-1)?.air_date ?? null),
       title: row.media_items.title,
       posterPath: row.media_items.poster_path,
       backdropPath: row.media_items.backdrop_path,
       lastWatchedAt: row.last_watched_at,
       watchedEpisodeCount: episodes.filter((episode) => watchedEpisodeIds.has(episode.id)).length,
       totalEpisodeCount: episodes.length,
-      remainingEpisodeCount: episodes.filter(
-        (episode) => !watchedEpisodeIds.has(episode.id) && (episode.air_date === null || episode.air_date <= today),
-      ).length,
+      remainingEpisodeCount: unwatched.length,
       nextEpisode: { id: next.id, seasonNumber: next.season_number, episodeNumber: next.episode_number, title: next.title },
     } satisfies WatchingShow];
   });
