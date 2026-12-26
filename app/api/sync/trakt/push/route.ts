@@ -3,12 +3,15 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getCurrentUser } from "@/lib/auth/server";
 import { createSyncEvent } from "@/lib/db/mutations";
 import { getErrorMessage, isAppError } from "@/lib/errors";
+import { syncContextLists } from "@/lib/providers/trakt/context-lists";
 import { isTraktSyncControlError, pushTraktSync } from "@/lib/providers/trakt/sync";
 import {
   checkRateLimit,
   rateLimitResponse,
   requestRateLimitKey,
 } from "@/lib/rate-limit";
+
+export const maxDuration = 300;
 
 export async function POST(request: NextRequest) {
   let authenticated = false;
@@ -36,7 +39,12 @@ export async function POST(request: NextRequest) {
 
     const result = await pushTraktSync(request.nextUrl.origin);
 
-    return NextResponse.json(result);
+    // The events are already pushed, so a list failure is reported without failing the push.
+    const listErrors = await syncContextLists(request.nextUrl.origin).catch((error) => [
+      `Watch lists: ${getErrorMessage(error)}`,
+    ]);
+
+    return NextResponse.json({ ...result, listErrors });
   } catch (error) {
     if (authenticated && !isTraktSyncControlError(error)) {
       await logSyncRouteFailure("push", getErrorMessage(error));

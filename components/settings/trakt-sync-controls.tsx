@@ -56,9 +56,10 @@ export function TraktSyncControls({ initialSync }: TraktSyncControlsProps) {
         headers: action === "pull" ? { "content-type": "application/json" } : undefined,
         method: "POST",
       });
-      const payload = (await response.json()) as { error?: string };
+      const payload = (await response.json()) as { error?: string; listErrors?: string[] };
 
       if (!response.ok) throw new Error(payload.error ?? "Sync failed.");
+      if (payload.listErrors?.length) setError(payload.listErrors.join(" "));
 
       await refreshSyncStatus();
       router.refresh();

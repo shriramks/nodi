@@ -548,7 +548,8 @@ A sheet offers both right after marking watched and can be ignored. Movie watche
 episode watches copy the show's latest watch that has context. The line under a watch ("With Amele
 at Home") reopens the sheet, and Library bulk tagging can mark selected movies with the companion.
 Trakt sync only inserts watches, so it never overwrites these fields. Trakt lists named after the
-companion, a place or a streaming service are not imported as tags.
+companion, a place or a streaming service are not imported as tags. Trakt Push also updates the
+companion, Theatre, Flight and Home lists on Trakt; titles with no watch are never removed.
 
 ### Watched status is not watch history
 If a user marks a movie as watched, that tells you current state.

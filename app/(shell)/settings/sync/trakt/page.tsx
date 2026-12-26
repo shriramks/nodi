@@ -4,7 +4,6 @@ import { headers } from "next/headers";
 import { BackButton } from "@/components/navigation/back-button";
 import { SettingsErrorModal } from "@/components/settings/settings-error-modal";
 import { TraktConnectButton } from "@/components/settings/trakt-connect-button";
-import { TraktListControls } from "@/components/settings/trakt-list-controls";
 import { TraktSyncControls } from "@/components/settings/trakt-sync-controls";
 import { PageHeader } from "@/components/ui/section";
 import { getProviderSyncSettings } from "@/lib/db/queries";
@@ -127,8 +126,6 @@ export default async function TraktSyncPage({ searchParams }: TraktSyncPageProps
       </section>
 
       <TraktSyncControls initialSync={sync} />
-
-      {connected ? <TraktListControls /> : null}
 
       {connected ? (
         <section className="pt-6">

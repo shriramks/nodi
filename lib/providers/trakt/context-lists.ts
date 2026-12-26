@@ -3,6 +3,7 @@ import "server-only";
 import { requireUser } from "@/lib/auth/server";
 import { getCompanionTagName } from "@/lib/db/queries/stats";
 import { throwDatabaseError } from "@/lib/db/errors";
+import { getErrorMessage, isAppError } from "@/lib/errors";
 import { companionLabel } from "@/lib/media/format";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import {
@@ -23,82 +24,60 @@ import {
 } from "./context-list-plan";
 import { loadTraktSyncCredentials } from "./credentials";
 
-export type ContextListMode = "preview" | "test" | "apply";
-
-export type ContextListResult = {
-  name: string;
-  exists: boolean;
-  onList: number;
-  add: number;
-  remove: number;
-  notFound: number;
-};
-
-const testListName = "Home";
 const pageSize = 100;
 const dbPageSize = 1000;
 // Trakt allows about one write per second.
 const writeGapMs = 1100;
 
-export async function syncContextLists(
-  mode: ContextListMode,
-  origin: string,
-): Promise<ContextListResult[]> {
+/** Brings the Trakt watch lists in line with the watches. Returns one message per failed list. */
+export async function syncContextLists(origin: string): Promise<string[]> {
   const user = await requireUser();
   const auth = await loadTraktSyncCredentials(user.id, origin);
   const companion = companionLabel(getCompanionTagName());
   const watches = await loadContextWatches(user.id);
   const watched = new Set(watches.map((watch) => watch.key));
-  const wanted = wantedListItems(watches, companion);
   const lists = await listAllLists(auth);
-  const results: ContextListResult[] = [];
+  const failures: string[] = [];
 
-  for (const [name, wantedKeys] of wanted) {
-    if (mode === "test" && name !== testListName) continue;
+  for (const [name, wanted] of wantedListItems(watches, companion)) {
+    // One list failing (size or list limit) must not stop the others.
+    try {
+      const found = lists.find((list) => list.name.trim().toLowerCase() === name.toLowerCase());
+      let listId = found?.ids.trakt ?? found?.ids.slug ?? null;
+      const onList = listId === null ? new Set<ListKey>() : await loadListKeys(auth, listId);
+      const { add, remove } = planListChanges(wanted, onList, watched);
 
-    const found = lists.find((list) => list.name.trim().toLowerCase() === name.toLowerCase());
-    let listId = found?.ids.trakt ?? found?.ids.slug ?? null;
-    const onList = listId === null ? new Set<ListKey>() : await loadListKeys(auth, listId);
-    const plan = planListChanges(wantedKeys, onList, watched);
+      if (add.length === 0 && remove.length === 0) continue;
 
-    if (mode === "test") {
-      plan.add = plan.add.slice(0, 1);
-      plan.remove = [];
-    }
-
-    let notFound = 0;
-
-    if (mode !== "preview" && (plan.add.length > 0 || plan.remove.length > 0)) {
       if (listId === null) {
         await pause();
         const created = await createTraktList(auth, name);
         listId = created.ids.trakt ?? created.ids.slug ?? null;
       }
 
-      if (listId !== null && plan.add.length > 0) {
+      if (listId === null) throw new Error("Trakt did not return a list id.");
+
+      if (add.length > 0) {
         await pause();
-        const response = await addTraktListItems(auth, listId, toRequest(plan.add));
-        notFound =
-          (response.not_found?.movies?.length ?? 0) + (response.not_found?.shows?.length ?? 0);
+        await addTraktListItems(auth, listId, toRequest(add));
       }
 
-      if (listId !== null && plan.remove.length > 0) {
+      if (remove.length > 0) {
         await pause();
-        await removeTraktListItems(auth, listId, toRequest(plan.remove));
+        await removeTraktListItems(auth, listId, toRequest(remove));
       }
+    } catch (error) {
+      console.error("[syncContextLists] list failed", { name, error });
+      // 420 is Trakt's "account limit exceeded".
+      const reason =
+        isAppError(error) && error.status === 420
+          ? "Trakt account limit reached."
+          : getErrorMessage(error);
+      failures.push(`${name} list: ${reason}`);
     }
-
-    results.push({
-      name,
-      exists: Boolean(found),
-      onList: onList.size,
-      add: plan.add.length,
-      remove: plan.remove.length,
-      notFound,
-    });
   }
 
-  return results;
+  return failures;
 }
 
 function pause() {
