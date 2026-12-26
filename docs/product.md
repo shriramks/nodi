@@ -712,8 +712,7 @@ Reason:
   (by at least a point), and the first title of the year
 - On this day: a title watched on today's date in an earlier year, highest-rated first
 - time sums every watched runtime; dates are UTC
-- episodes of a show sharing one timestamp were marked together: they count towards time but not
-  days together, biggest month, streak or On this day
+- every watch counts on the date it is logged under, including several marked at once
 - ratings are shown as whole numbers; blocks and rows with no data are hidden
 - no genre, language, tag or rating-distribution breakdowns, no over-time chart, no money metrics
 

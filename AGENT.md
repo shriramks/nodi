@@ -193,7 +193,6 @@ files, then inspect only direct imports, direct callers, or the relevant route b
   (`movieCount`, `showCount`, `movieRuntimeMinutes`, `showRuntimeMinutes`).
 - Everything else: `buildInsights()` in `lib/db/queries/insights-transforms.ts`.
   - Dates are UTC.
-  - Episodes of a show sharing a timestamp are bulk marks, excluded from day and month records.
 - Dropped on purpose: genre treemap, language donut, tag selector, rating distribution, over-time
   line chart, theatre/flight counts, title counts in year comparisons.
 

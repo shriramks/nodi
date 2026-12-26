@@ -23,7 +23,6 @@ export function buildInsights({
   now?: Date;
 }): Insights {
   const datedRows = datedWatchRows(watchRows);
-  const bulk = bulkMarkedRows(datedRows);
   const ratings = new Map<string, number>();
   for (const row of ratingRows) {
     if (row.personal_rating !== null) ratings.set(row.media_id, row.personal_rating);
@@ -41,15 +40,14 @@ export function buildInsights({
         rowsInWindow(datedRows, { start: Date.UTC(item, 0, 1), end: Date.UTC(item + 1, 0, 1) }),
       ),
     })),
-    year: selected === undefined ? null : buildYear(selected, datedRows, bulk, ratings, now),
-    onThisDay: onThisDay(datedRows, bulk, ratings, now),
+    year: selected === undefined ? null : buildYear(selected, datedRows, ratings, now),
+    onThisDay: onThisDay(datedRows, ratings, now),
   };
 }
 
 function buildYear(
   year: number,
   datedRows: DatedRow[],
-  bulk: Set<MediaStatsWatchRow>,
   ratings: Map<string, number>,
   now: Date,
 ): InsightsYear {
@@ -71,7 +69,7 @@ function buildYear(
     runtimeMinutes: totalMinutes(rows),
     previousRuntimeMinutes: previousRows.length > 0 ? totalMinutes(previousRows) : null,
     favourites,
-    companion: buildCompanion(rows, previousRows, bulk, ratings, {
+    companion: buildCompanion(rows, previousRows, ratings, {
       // Days of the year gone by: all of a past year, up to today for the current one.
       elapsedDays: (Math.min(window.end, now.getTime() + 1) - window.start) / dayMs,
     }),
@@ -89,11 +87,9 @@ function yearBackdrop(rows: DatedRow[], favourites: InsightsTitle[]) {
   return null;
 }
 
-// Time figures count every watch together; day and month records leave out bulk-marked episodes.
 function buildCompanion(
   rows: DatedRow[],
   previousRows: DatedRow[],
-  bulk: Set<MediaStatsWatchRow>,
   ratings: Map<string, number>,
   { elapsedDays }: { elapsedDays: number },
 ): InsightsYear["companion"] {
@@ -102,8 +98,7 @@ function buildCompanion(
 
   const previousTogether = previousRows.filter(({ row }) => row.with_companion);
   const hasPrevious = previousTogether.length > 0;
-  const dated = together.filter(({ row }) => !bulk.has(row));
-  const days = watchDays(dated);
+  const days = watchDays(together);
   const runtimeMinutes = totalMinutes(together);
   const allMinutes = totalMinutes(rows);
 
@@ -112,12 +107,10 @@ function buildCompanion(
     previousRuntimeMinutes: hasPrevious ? totalMinutes(previousTogether) : null,
     days: days.length,
     elapsedDays: Math.ceil(elapsedDays),
-    firstTitle: firstTitle(dated),
-    previousDays: hasPrevious
-      ? watchDays(previousTogether.filter(({ row }) => !bulk.has(row))).length
-      : null,
+    firstTitle: firstTitle(together),
+    previousDays: hasPrevious ? watchDays(previousTogether).length : null,
     sharePercent: allMinutes > 0 ? Math.round((runtimeMinutes / allMinutes) * 100) : null,
-    biggestMonth: biggestMonth(dated),
+    biggestMonth: biggestMonth(together),
     longestStreak: longestStreak(days),
     topShow: topShow(together),
     longestMovie: longestMovie(together),
@@ -133,19 +126,6 @@ function datedWatchRows(rows: MediaStatsWatchRow[]): DatedRow[] {
     if (!Number.isNaN(ts)) dated.push({ row, ts });
   }
   return dated;
-}
-
-// Episodes of one show sharing a timestamp were marked in one go, so their date is not a sitting.
-function bulkMarkedRows(rows: DatedRow[]) {
-  const groups = new Map<string, MediaStatsWatchRow[]>();
-  for (const { row, ts } of rows) {
-    if (!row.episode_id) continue;
-    const key = `${row.media_id}:${ts}`;
-    const group = groups.get(key);
-    if (group) group.push(row);
-    else groups.set(key, [row]);
-  }
-  return new Set(Array.from(groups.values()).filter((group) => group.length > 1).flat());
 }
 
 function rowsInWindow(rows: DatedRow[], window: { start: number; end: number }) {
@@ -262,14 +242,12 @@ function tmdbGap(rows: DatedRow[], ratings: Map<string, number>) {
 // Watched on today's date in an earlier year: the highest rated, then the most recent.
 function onThisDay(
   rows: DatedRow[],
-  bulk: Set<MediaStatsWatchRow>,
   ratings: Map<string, number>,
   now: Date,
 ): Insights["onThisDay"] {
-  const matches = rows.filter(({ row, ts }) => {
+  const matches = rows.filter(({ ts }) => {
     const date = new Date(ts);
     return (
-      !bulk.has(row) &&
       date.getUTCFullYear() < now.getUTCFullYear() &&
       date.getUTCMonth() === now.getUTCMonth() &&
       date.getUTCDate() === now.getUTCDate()
