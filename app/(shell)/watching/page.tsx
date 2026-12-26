@@ -97,35 +97,30 @@ function remainingLabel(show: WatchingShow) {
   return show.isArchived ? `Archived · ${left}` : left;
 }
 
-function progressPercent(show: WatchingShow) {
-  if (show.totalEpisodeCount === 0) return 0;
-  return Math.min(100, Math.round((show.watchedEpisodeCount / show.totalEpisodeCount) * 100));
-}
-
 function HeroCard({ show }: { show: WatchingShow }) {
   return (
-    <Link href={episodeHref(show)} className="block overflow-hidden rounded-2xl bg-surface active:opacity-70">
-      <div className="relative aspect-video bg-surface-muted">
-        {show.backdropPath ? (
-          <Image
-            alt=""
-            aria-hidden="true"
-            className="h-full w-full object-cover"
-            {...tmdbImage(show.backdropPath, "heroBackdrop")}
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center">
-            <Film aria-hidden="true" className="h-8 w-8 text-text-faint" strokeWidth={1.6} />
-          </div>
-        )}
-      </div>
-      <div className="p-4">
-        <p className="truncate text-[20px] font-semibold leading-[1.2]">{show.title}</p>
-        <p className="mb-3 mt-1 truncate text-[13px] text-text-2">{episodeLabel(show)}</p>
-        <div className="h-1 overflow-hidden rounded-full bg-divider">
-          <div className="h-full rounded-full bg-accent" style={{ width: `${progressPercent(show)}%` }} />
+    <Link
+      href={episodeHref(show)}
+      className="relative block h-[180px] overflow-hidden rounded-2xl bg-surface-muted active:opacity-70"
+    >
+      {show.backdropPath ? (
+        <Image
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-cover"
+          {...tmdbImage(show.backdropPath, "heroBackdrop")}
+        />
+      ) : (
+        <div className="flex h-full items-center justify-center">
+          <Film aria-hidden="true" className="h-8 w-8 text-text-faint" strokeWidth={1.6} />
         </div>
-        <p className="tabnum mt-2 text-[11px] text-text-muted">{remainingLabel(show)}</p>
+      )}
+      <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/85 via-black/45 to-transparent p-4 text-white">
+        <p className="truncate text-[20px] font-semibold leading-[1.2]">{show.title}</p>
+        <p className="tabnum mt-1 flex text-[13px] text-white/75">
+          <span className="truncate">{episodeLabel(show)}</span>
+          <span className="shrink-0 whitespace-pre"> · {remainingLabel(show)}</span>
+        </p>
       </div>
     </Link>
   );

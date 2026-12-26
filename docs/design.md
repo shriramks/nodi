@@ -148,8 +148,8 @@ Page routes should normally start with `PageHeader` from `components/ui/section.
 
 - One screen, no tabs or type filter, shows only. Header actions: a 44px `Archive` icon button (grey;
   accent on `bg-accent/10` while archived shows are listed) beside Settings. No filter pill.
-- "Continue" card: 16:9 backdrop, `p-4`, 20px semibold title, 13px next episode, progress bar, 11px
-  "N left".
+- "Continue" card: 180px backdrop with a dark bottom scrim; over it the 20px semibold title and one
+  13px line, next episode and "N left" (the episode title truncates first). No progress bar.
 - "Also up next": the Library poster grid (`PosterCard`), 13px "N left" centred under each cover.
   Card and covers both open the next episode.
 - Archived shows, when listed, say "Archived" (card: before "N left"; grid: a line under it).
