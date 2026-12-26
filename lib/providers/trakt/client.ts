@@ -601,3 +601,34 @@ export function removeTraktRatings(auth: TraktAuth, body: TraktSyncRequest) {
     method: "POST",
   });
 }
+
+export function createTraktList(auth: TraktAuth, name: string) {
+  return fetchTraktJson<TraktUserList>("/users/me/lists", {
+    accessToken: auth.accessToken,
+    body: { name, privacy: "private" },
+    clientId: auth.clientId,
+    method: "POST",
+  });
+}
+
+export function addTraktListItems(
+  auth: TraktAuth,
+  listId: number | string,
+  body: TraktSyncRequest,
+) {
+  return fetchTraktJson<TraktSyncResponse>(
+    `/users/me/lists/${encodeURIComponent(String(listId))}/items`,
+    { accessToken: auth.accessToken, body, clientId: auth.clientId, method: "POST" },
+  );
+}
+
+export function removeTraktListItems(
+  auth: TraktAuth,
+  listId: number | string,
+  body: TraktSyncRequest,
+) {
+  return fetchTraktJson<TraktSyncResponse>(
+    `/users/me/lists/${encodeURIComponent(String(listId))}/items/remove`,
+    { accessToken: auth.accessToken, body, clientId: auth.clientId, method: "POST" },
+  );
+}

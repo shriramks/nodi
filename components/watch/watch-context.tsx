@@ -1,5 +1,6 @@
 "use client";
 
+import { ChevronDown } from "lucide-react";
 import { createContext, useContext, useState, useTransition, type ReactNode } from "react";
 
 import { saveWatchContextAction } from "@/app/(shell)/watch-context-actions";
@@ -135,7 +136,7 @@ export function WatchContextLine({
 
   return (
     <button
-      className="flex min-h-8 items-center gap-1 text-left text-[13px] text-text-faint active:opacity-70"
+      className="flex min-h-11 items-center gap-1 text-left text-[13px] text-text-faint active:opacity-70"
       onClick={() => open({ ids: [watch.id], ...context }, subtitle)}
       type="button"
     >
@@ -146,6 +147,7 @@ export function WatchContextLine({
               {connector} <span className="font-semibold text-accent">{value}</span>
             </span>
           ))}
+      <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 shrink-0 text-text-muted" strokeWidth={2} />
     </button>
   );
 }

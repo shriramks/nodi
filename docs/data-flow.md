@@ -115,7 +115,8 @@ setMediaMovieWatchStatus
 | Rate a season (shows) | `updateMediaSeasonRating` -> `user_media.season_ratings`, plus `user_media.personal_rating` (rounded-up average) and a `show.rating.set` push event |
 | Edit/delete watch date | `updateMediaMovieWatchActivityDate` / `deleteMediaMovieWatchActivity` -> `media_watch_activity`, then refreshes `user_media.last_watched_at` |
 | Add/remove tag | media tag mutations -> `tags` + `user_media_tags` |
-| Set companion/place | `updateWatchContext` -> `media_watch_activity.with_companion`, `.place` (movies and episodes; Nodi only for now) |
+| Set companion/place | `updateWatchContext` -> `media_watch_activity.with_companion`, `.place` (movies and episodes) |
+| Update Trakt watch lists (manual, Trakt settings) | `syncContextLists` reads `media_watch_activity` + TMDB mappings and writes the companion, Theatre, Flight and Home lists on Trakt; titles with no watch are never removed |
 
 ### Movie Reads
 
