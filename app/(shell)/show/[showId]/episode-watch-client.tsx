@@ -185,10 +185,12 @@ export function EpisodeHeaderControls({
   activity,
   episodeId,
   showId,
+  showTitle,
 }: {
   activity: WatchActivity[];
   episodeId: string;
   showId: string;
+  showTitle: string;
 }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -212,7 +214,11 @@ export function EpisodeHeaderControls({
 
   function toggle() {
     run(
-      async () => open(await toggleEpisodeWatchedAction(showId, episodeId, !isWatched), "Today"),
+      async () => open(
+        await toggleEpisodeWatchedAction(showId, episodeId, !isWatched),
+        showTitle,
+        "All episodes",
+      ),
       "Episode state was not saved. Try again.",
     );
   }

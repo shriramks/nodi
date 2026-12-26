@@ -155,6 +155,7 @@ export function ShowEpisodeListView({
         contextLine={
           <ShowContextLine
             showId={show.id}
+            title={show.title}
             watches={show.seasons.flatMap((season) =>
               season.episodes.flatMap((episode) => episode.watchActivity ?? []),
             )}
@@ -194,6 +195,7 @@ export function ShowEpisodeListView({
                       onMarkSeasonWatched={onMarkSeasonWatched}
                       seasonNumber={season.seasonNumber}
                       showId={show.id}
+                      showTitle={show.title}
                       unwatchedCount={unwatchedCount}
                     />
                   ) : null
@@ -206,6 +208,7 @@ export function ShowEpisodeListView({
                     key={episode.id}
                     onToggleEpisodeWatched={onToggleEpisodeWatched}
                     showId={show.id}
+                    showTitle={show.title}
                   />
                 ))}
               </CollapsibleSeason>
@@ -296,7 +299,9 @@ function EpisodeWatchButton({
   isWatched,
   onToggleEpisodeWatched,
   showId,
+  showTitle,
 }: {
+  showTitle: string;
   episodeId: string;
   isWatched: boolean;
   onToggleEpisodeWatched: ToggleEpisodeWatched;
@@ -311,7 +316,11 @@ function EpisodeWatchButton({
     setOptimisticWatched(nextWatched);
     startTransition(async () => {
       try {
-        open(await onToggleEpisodeWatched(showId, episodeId, nextWatched), "Today");
+        open(
+          await onToggleEpisodeWatched(showId, episodeId, nextWatched),
+          showTitle,
+          "All episodes",
+        );
       } catch {
         setOptimisticWatched(!nextWatched);
       }
@@ -342,8 +351,10 @@ function SeasonWatchButton({
   onMarkSeasonWatched,
   seasonNumber,
   showId,
+  showTitle,
   unwatchedCount,
 }: {
+  showTitle: string;
   onMarkSeasonWatched: MarkSeasonWatched;
   seasonNumber: number;
   showId: string;
@@ -360,7 +371,7 @@ function SeasonWatchButton({
       try {
         const watch = await onMarkSeasonWatched(showId, seasonNumber);
         setConfirmOpen(false);
-        open(watch, `Season ${seasonNumber}`);
+        open(watch, showTitle, "All episodes");
       } catch {
         setError("Season was not saved. Try again.");
       }
@@ -420,7 +431,9 @@ function EpisodeRow({
   episode,
   onToggleEpisodeWatched,
   showId,
+  showTitle,
 }: {
+  showTitle: string;
   episode: ShowEpisode;
   onToggleEpisodeWatched: ToggleEpisodeWatched;
   showId: string;
@@ -461,6 +474,7 @@ function EpisodeRow({
           isWatched={isWatched}
           onToggleEpisodeWatched={onToggleEpisodeWatched}
           showId={showId}
+          showTitle={showTitle}
         />
       </div>
     </div>

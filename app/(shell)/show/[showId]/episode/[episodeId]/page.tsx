@@ -43,6 +43,7 @@ export default async function EpisodeDetailPage({
           activity={episode.watchActivity}
           episodeId={episode.id}
           showId={show.id}
+          showTitle={show.title}
         />
       }
       cast={cast}

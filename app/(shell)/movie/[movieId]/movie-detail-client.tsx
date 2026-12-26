@@ -50,8 +50,10 @@ function todayDateValue() {
 export function UserStateActions({
   movieId,
   status,
+  title,
 }: {
   movieId: string;
+  title: string;
   status: WatchStatus;
 }) {
   const [isPending, startTransition] = useTransition();
@@ -82,7 +84,7 @@ export function UserStateActions({
         {status !== "watched" && (
           <button
             onClick={() =>
-              run("watch", async () => open(await markWatchedAction(movieId), "Today"))
+              run("watch", async () => open(await markWatchedAction(movieId), title, "Today"))
             }
             disabled={isPending}
             className="flex h-[50px] flex-1 items-center justify-center gap-2 rounded-xl bg-accent/15 px-4 text-[15px] font-semibold text-accent active:opacity-70 disabled:opacity-50"
@@ -213,7 +215,7 @@ export function RatingSheet({
   );
 }
 
-export function WatchDateForm({ movieId }: { movieId: string }) {
+export function WatchDateForm({ movieId, title }: { movieId: string; title: string }) {
   const [watchedDate, setWatchedDate] = useState(() => todayDateValue());
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -227,6 +229,7 @@ export function WatchDateForm({ movieId }: { movieId: string }) {
       try {
         open(
           await addWatchDateAction(movieId, watchedDate),
+          title,
           formatLogDate(parseLocalDate(watchedDate).toISOString()),
         );
       } catch {
@@ -301,7 +304,13 @@ function formatLogDate(isoString: string): string {
   }).format(d);
 }
 
-export function WatchedSummary({ watchActivity }: { watchActivity: WatchEntry[] }) {
+export function WatchedSummary({
+  title,
+  watchActivity,
+}: {
+  title: string;
+  watchActivity: WatchEntry[];
+}) {
   const latestWatch = sortedWatchActivity(watchActivity)[0] ?? null;
 
   if (!latestWatch) {
@@ -321,7 +330,11 @@ export function WatchedSummary({ watchActivity }: { watchActivity: WatchEntry[] 
           : formatLogDate(latestWatch.watched_at)}
       </p>
     </div>
-    <WatchContextLine subtitle={formatLogDate(latestWatch.watched_at)} watch={latestWatch} />
+    <WatchContextLine
+      detail={formatLogDate(latestWatch.watched_at)}
+      title={title}
+      watch={latestWatch}
+    />
     </div>
   );
 }
@@ -475,9 +488,11 @@ export function TagEditor({
 
 export function WatchHistoryEditor({
   movieId,
+  title,
   watchActivity,
 }: {
   movieId: string;
+  title: string;
   watchActivity: WatchEntry[];
 }) {
   const [open, setOpen] = useState(false);
@@ -686,7 +701,7 @@ export function WatchHistoryEditor({
                     <p className="tabnum text-[15px] font-semibold text-foreground">
                       {formatLogDate(log.watched_at)}
                     </p>
-                    <WatchContextLine subtitle={formatLogDate(log.watched_at)} watch={log} />
+                    <WatchContextLine detail={formatLogDate(log.watched_at)} title={title} watch={log} />
                   </div>
                   <button
                     type="button"
@@ -729,7 +744,7 @@ export function WatchHistoryEditor({
             )}
           </div>
 
-          <WatchDateForm movieId={movieId} />
+          <WatchDateForm movieId={movieId} title={title} />
 
           {error && <p className="mt-2 text-[13px] text-unsynced">{error}</p>}
         </BottomSheet>

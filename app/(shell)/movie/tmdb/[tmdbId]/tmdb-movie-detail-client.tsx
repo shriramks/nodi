@@ -10,7 +10,9 @@ import type { WatchContextTarget } from "@/lib/media/watch-context";
 export function TmdbUserStateActions({
   addToWatchlist,
   markWatched,
+  title,
 }: {
+  title: string;
   addToWatchlist: () => Promise<string>;
   markWatched: () => Promise<{ url: string; watch: WatchContextTarget | null }>;
 }) {
@@ -46,7 +48,7 @@ export function TmdbUserStateActions({
           onClick={() =>
             run("watch", async () => {
               const { url, watch } = await markWatched();
-              open(watch, "Today");
+              open(watch, title, "Today");
               return url;
             })
           }

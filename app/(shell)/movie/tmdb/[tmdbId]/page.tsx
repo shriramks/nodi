@@ -72,6 +72,7 @@ export default async function TmdbMovieDetailPage({
         <TmdbUserStateActions
           addToWatchlist={addTmdbToWatchlistAction.bind(null, ingestPayload)}
           markWatched={markTmdbWatchedAction.bind(null, ingestPayload)}
+          title={toDetailMovie(detail, credits).title}
         />
       }
       movie={toDetailMovie(detail, credits)}

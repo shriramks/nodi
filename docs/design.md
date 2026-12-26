@@ -663,6 +663,13 @@ Use for:
 - add/edit tags
 - change watch status
 
+### Watch context sheet
+Movie or show name (`title-1`), then date or "All episodes" (`body`, text-2). No generic heading.
+The companion is a person, so it is its own row with an avatar icon and a switch. Places are a
+segmented control with icons under "Where"; tapping the selected one clears it. Nothing is
+pre-selected. Taps save at once; a full-width "Done" closes. Component:
+`components/watch/watch-context.tsx`.
+
 ### Settings primitives
 
 Settings screens use `SettingsPanel`, `SettingsLinkRow`, `SettingsTextInput`,

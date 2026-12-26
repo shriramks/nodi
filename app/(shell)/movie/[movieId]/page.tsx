@@ -67,7 +67,7 @@ export default async function MovieDetailPage({
 
   return (
     <MovieDetailView
-      actions={<UserStateActions movieId={movie.id} status={status} />}
+      actions={<UserStateActions movieId={movie.id} status={status} title={movie.title} />}
       movie={{
         ...movie,
         tmdb_id: tmdbId ?? undefined,
@@ -93,11 +93,15 @@ export default async function MovieDetailPage({
         status ? <TagEditor movieId={movie.id} tags={movie.tags} allTags={allTags} /> : null
       }
       watchedSummary={
-        status === "watched" ? <WatchedSummary watchActivity={movie.watchActivity} /> : null
+        status === "watched" ? <WatchedSummary title={movie.title} watchActivity={movie.watchActivity} /> : null
       }
       watchHistory={
         status === "watched" ? (
-          <WatchHistoryEditor movieId={movie.id} watchActivity={movie.watchActivity} />
+          <WatchHistoryEditor
+            movieId={movie.id}
+            title={movie.title}
+            watchActivity={movie.watchActivity}
+          />
         ) : null
       }
     />

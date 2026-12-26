@@ -123,6 +123,7 @@ export function ShowDetailView({
           show.id ? (
             <ShowContextLine
               showId={show.id}
+              title={show.title}
               watches={(show.seasons ?? []).flatMap((season) =>
                 season.episodes.flatMap((episode) => episode.watchActivity ?? []),
               )}
