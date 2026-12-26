@@ -184,7 +184,7 @@ files, then inspect only direct imports, direct callers, or the relevant route b
 ### Insights (formerly Stats)
 
 - Route: `app/(shell)/insights/page.tsx`; `/stats` redirects to it (`app/(shell)/stats/page.tsx`).
-  - Reads only `year`. All-time card, year picker and total, favourites, companion rows, On this day.
+  - Reads only `year`. All-time bar, year bars, year card, favourites, companion rows, On this day.
   - The companion is the "Amele" tag name from `STAT_CO_WATCH_TAG` (default `amele`). Frame it as a
     viewing companion, never "a tag".
 - Query owner: `lib/db/queries/stats.ts`
@@ -195,7 +195,7 @@ files, then inspect only direct imports, direct callers, or the relevant route b
   - Dates are UTC.
   - Episodes of a show sharing a timestamp are bulk marks, excluded from day and month records.
 - Dropped on purpose: genre treemap, language donut, tag selector, rating distribution, over-time
-  chart, theatre/flight counts, title counts in year comparisons.
+  line chart, theatre/flight counts, title counts in year comparisons.
 
 ### Navigation and return paths
 

@@ -35,7 +35,12 @@ export function buildInsights({
   const selected = year !== undefined && years.includes(year) ? year : years[0];
 
   return {
-    years,
+    years: years.map((item) => ({
+      year: item,
+      runtimeMinutes: totalMinutes(
+        rowsInWindow(datedRows, { start: Date.UTC(item, 0, 1), end: Date.UTC(item + 1, 0, 1) }),
+      ),
+    })),
     year: selected === undefined ? null : buildYear(selected, datedRows, bulk, ratings, now),
     onThisDay: onThisDay(datedRows, bulk, ratings, now),
   };
@@ -58,16 +63,30 @@ function buildYear(
 
   const rows = rowsInWindow(datedRows, window);
   const previousRows = rowsInWindow(datedRows, previous);
+  const favourites = ratedTitles(rows, ratings).slice(0, favouriteCount);
+
   return {
     year,
+    backdropPath: yearBackdrop(rows, favourites),
     runtimeMinutes: totalMinutes(rows),
     previousRuntimeMinutes: previousRows.length > 0 ? totalMinutes(previousRows) : null,
-    favourites: ratedTitles(rows, ratings).slice(0, favouriteCount),
+    favourites,
     companion: buildCompanion(rows, previousRows, bulk, ratings, {
       // Days of the year gone by: all of a past year, up to today for the current one.
       elapsedDays: (Math.min(window.end, now.getTime() + 1) - window.start) / dayMs,
     }),
   };
+}
+
+// The top favourite's artwork, else the next favourite's, else the latest watch that has any.
+function yearBackdrop(rows: DatedRow[], favourites: InsightsTitle[]) {
+  const newest = [...rows].sort((a, b) => b.ts - a.ts);
+  const ids = [...favourites.map((title) => title.mediaId), ...newest.map(({ row }) => row.media_id)];
+  for (const id of ids) {
+    const path = newest.find(({ row }) => row.media_id === id)?.row.media_items?.backdrop_path;
+    if (path) return path;
+  }
+  return null;
 }
 
 // Time figures count every watch together; day and month records leave out bulk-marked episodes.

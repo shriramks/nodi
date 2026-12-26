@@ -822,6 +822,7 @@ export type InsightsTitle = {
 // are for the year before (up to the same date for the current year).
 export type InsightsYear = {
   year: number;
+  backdropPath: string | null;
   runtimeMinutes: number;
   previousRuntimeMinutes: number | null;
   favourites: InsightsTitle[];
@@ -843,7 +844,7 @@ export type InsightsYear = {
 };
 
 export type Insights = {
-  years: number[];
+  years: { year: number; runtimeMinutes: number }[];
   year: InsightsYear | null;
   onThisDay: (InsightsTitle & { year: number; withCompanion: boolean }) | null;
 };

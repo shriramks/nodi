@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ArrowDown, ArrowUp, Film, Heart } from "lucide-react";
+import { Film, Heart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -32,16 +32,13 @@ export default async function InsightsPage({
 
       {hasData ? (
         <div className="space-y-6">
-          <Section>
-            <SectionHeader>All-time</SectionHeader>
-            <AllTime stats={stats} />
-          </Section>
+          <AllTime stats={stats} />
 
           {insights.year ? (
             <>
               <Section>
-                <YearPicker years={insights.years} selected={insights.year.year} />
-                <YearTotal year={insights.year} />
+                <YearBars years={insights.years} selected={insights.year.year} />
+                <YearCard year={insights.year} />
               </Section>
 
               {insights.year.favourites.length > 0 && (
@@ -83,80 +80,103 @@ function titleHref(title: InsightsTitle) {
 }
 
 function AllTime({ stats }: { stats: LibraryStats }) {
-  const figures = [
-    { value: stats.movieRuntimeMinutes + stats.showRuntimeMinutes, label: "total" },
+  const parts = [
     {
-      value: stats.movieRuntimeMinutes,
+      color: "bg-[var(--chart-blue)]",
+      minutes: stats.movieRuntimeMinutes,
       label: `${stats.movieCount} ${stats.movieCount === 1 ? "movie" : "movies"}`,
     },
     {
-      value: stats.showRuntimeMinutes,
+      color: "bg-[var(--chart-purple)]",
+      minutes: stats.showRuntimeMinutes,
       label: `${stats.showCount} ${stats.showCount === 1 ? "show" : "shows"}`,
     },
   ];
 
   return (
-    <dl className="grid grid-cols-3 gap-2 rounded-2xl bg-surface px-4 py-3">
-      {figures.map((figure, index) => (
-        <div key={index} className="flex flex-col-reverse justify-end">
-          <dt className="text-[13px] leading-[1.4] text-text-2">{figure.label}</dt>
-          <dd className="tabnum text-[17px] font-bold leading-[1.3]">{formatRuntime(figure.value)}</dd>
-        </div>
-      ))}
-    </dl>
+    <section className="space-y-2">
+      <p className="tabnum text-[17px] font-semibold leading-[1.4]">
+        {formatRuntime(stats.movieRuntimeMinutes + stats.showRuntimeMinutes)} watched all-time
+      </p>
+      <div aria-hidden="true" className="flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-surface-muted">
+        {parts.map((part) => (
+          <span key={part.color} className={part.color} style={{ flexGrow: part.minutes }} />
+        ))}
+      </div>
+      <ul className="flex flex-wrap justify-between gap-x-3 gap-y-1">
+        {parts.map((part) => (
+          <li key={part.color} className="tabnum flex items-center gap-1.5 text-[13px] text-text-2">
+            <span aria-hidden="true" className={`h-2 w-2 rounded-full ${part.color}`} />
+            {part.label}, {formatRuntime(part.minutes)}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
-function YearPicker({ years, selected }: { years: number[]; selected: number }) {
+// One bar per year, newest first; tapping a bar picks the year.
+function YearBars({ years, selected }: { years: Insights["years"]; selected: number }) {
+  const most = Math.max(1, ...years.map((item) => item.runtimeMinutes));
+
   return (
     <SectionScrollBleed>
-      <nav aria-label="Year" className="flex gap-2">
-        {years.map((year) => (
-          <Link
-            key={year}
-            href={`/insights?year=${year}`}
-            replace
-            scroll={false}
-            aria-current={year === selected ? "page" : undefined}
-            className={[
-              "tabnum flex h-9 shrink-0 items-center rounded-full border px-4 text-[13px] active:opacity-70",
-              year === selected
-                ? "border-transparent bg-accent/15 font-semibold text-accent"
-                : "border-border bg-surface text-text-2",
-            ].join(" ")}
-          >
-            {year}
-          </Link>
-        ))}
+      <nav aria-label="Year" className="flex items-end gap-2">
+        {years.map(({ year, runtimeMinutes }) => {
+          const isSelected = year === selected;
+
+          return (
+            <Link
+              key={year}
+              href={`/insights?year=${year}`}
+              replace
+              scroll={false}
+              aria-current={isSelected ? "page" : undefined}
+              className={[
+                "tabnum flex min-w-16 flex-1 flex-col items-center gap-1 text-[11px] active:opacity-70",
+                isSelected ? "font-semibold text-foreground" : "text-text-2",
+              ].join(" ")}
+            >
+              <span className="whitespace-nowrap">{formatDaysHours(runtimeMinutes)}</span>
+              <span
+                aria-hidden="true"
+                className={`w-full rounded-lg ${isSelected ? "bg-accent" : "bg-surface-muted"}`}
+                style={{ height: Math.max(8, Math.round((runtimeMinutes / most) * 72)) }}
+              />
+              <span>{year}</span>
+            </Link>
+          );
+        })}
       </nav>
     </SectionScrollBleed>
   );
 }
 
-function YearTotal({ year }: { year: InsightsYear }) {
+function YearCard({ year }: { year: InsightsYear }) {
   const change =
     year.previousRuntimeMinutes === null ? 0 : year.runtimeMinutes - year.previousRuntimeMinutes;
-  const Arrow = change < 0 ? ArrowDown : ArrowUp;
 
   return (
-    <div className="flex items-end justify-between gap-3 rounded-2xl bg-surface p-4">
-      <div>
+    <div className="relative h-[180px] overflow-hidden rounded-2xl bg-surface-muted">
+      {year.backdropPath && (
+        <Image
+          alt=""
+          aria-hidden="true"
+          className="h-full w-full object-cover"
+          {...tmdbImage(year.backdropPath, "heroBackdrop")}
+        />
+      )}
+      <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/85 via-black/45 to-transparent p-4 text-white">
         <p className="tabnum text-[32px] font-bold leading-[1.1]">
           {formatDaysHours(year.runtimeMinutes)}
         </p>
-        <p className="mt-1 text-[13px] leading-[1.4] text-text-2">watched in {year.year}</p>
+        <p className="tabnum mt-1 text-[13px] leading-[1.4] text-white/75">
+          watched in {year.year}
+          {Math.abs(change) >= 30
+            ? ` · ${arrow(change)} ${formatDaysHours(Math.abs(change))} vs ${year.year - 1}`
+            : ""}
+        </p>
       </div>
-      {Math.abs(change) >= 30 && (
-        <div className="text-right">
-          <p className="tabnum flex items-center justify-end gap-1 text-[22px] font-bold leading-[1.2]">
-            <Arrow aria-hidden="true" className="h-5 w-5" strokeWidth={2.4} />
-            {formatDaysHours(Math.abs(change))}
-          </p>
-          <p className="mt-1 text-[13px] leading-[1.4] text-text-2">
-            {change < 0 ? "less" : "more"} than {year.year - 1}
-          </p>
-        </div>
-      )}
     </div>
   );
 }

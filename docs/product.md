@@ -699,9 +699,10 @@ Reason:
 
 ### Insights (formerly Stats)
 - top to bottom: All-time, one selected year, On this day; no type filter
-- All-time: total watched time, movie time with the movie count, show time with the show count
-- year picker lists only years with watches; the year's time, and how much more or less than the year
-  before (the current year against the same dates of last year); no title counts in the comparison
+- All-time: total watched time, with one stacked bar splitting movies and shows (time and count)
+- one bar per year with a watch, newest first, by time watched; tapping a bar picks the year
+- the picked year's time over artwork from its top favourite (else the latest watch), and how much
+  more or less than the year before (the current year against the same dates of last year)
 - favourites of the year: the three highest-rated titles watched that year, ties to the most recent
 - With the viewing companion (name "Amele", overridable with `STAT_CO_WATCH_TAG`; never framed as
   "a tag"), for the year, one list: screen time together and days watched out of the days gone by (each with

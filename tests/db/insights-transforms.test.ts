@@ -56,10 +56,23 @@ describe("buildInsights", () => {
       movie("d", "2026-03-01T00:00:00Z"),
     ];
 
-    expect(build(rows).years).toEqual([2026, 2025, 2024]);
+    expect(build(rows).years).toEqual([
+      { year: 2026, runtimeMinutes: 120 },
+      { year: 2025, runtimeMinutes: 240 },
+      { year: 2024, runtimeMinutes: 120 },
+    ]);
     expect(build(rows).year).toMatchObject({ year: 2026, runtimeMinutes: 120, previousRuntimeMinutes: 120 });
     expect(build(rows, 2025).year).toMatchObject({ runtimeMinutes: 240, previousRuntimeMinutes: 120 });
     expect(build(rows, 2024).year?.previousRuntimeMinutes).toBeNull();
+  });
+
+  it("takes the year artwork from the top favourite, else the latest watch", () => {
+    const rows = [movie("good", "2026-01-01T00:00:00Z"), movie("x", "2026-02-01T00:00:00Z")];
+    rows[1].media_items!.backdrop_path = "/x.jpg";
+    expect(build(rows).year?.backdropPath).toBe("/x.jpg");
+
+    rows[0].media_items!.backdrop_path = "/good.jpg";
+    expect(build(rows).year?.backdropPath).toBe("/good.jpg");
   });
 
   it("orders favourites by rating and leaves unrated titles out", () => {

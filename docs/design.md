@@ -158,11 +158,13 @@ Page routes should normally start with `PageHeader` from `components/ui/section.
 
 ### Insights
 
-- All-time is one slim `bg-surface` card with three figures: total, movies, shows (17px bold duration,
-  13px label).
-- Year picker: filter chips (36px, selected `bg-accent/15 text-accent`), scrolling sideways. Under it a
-  card with the year's time (32px) on the left and, on the right, an arrow, the difference (22px) and
-  "more than" / "less than" the year before. No red or green.
+- All-time sits at the top without a card: a 17px "<time> watched all-time" line, one stacked bar
+  (movies `--chart-blue`, shows `--chart-purple`) and a 13px key with counts and time.
+- Year picker is a bar chart, one bar per year, newest on the left, height by time watched; the
+  selected bar is `bg-accent`, others `bg-surface-muted`; each column is the tap target. It scrolls
+  sideways when the years do not fit.
+- Year card: 180px backdrop of the year's top favourite with the Up Next dark scrim; over it the
+  year's time (32px) and "watched in <year> · ↑ 1d 7h vs <year before>".
 - Year figures are in days and whole hours; all-time uses days, hours and minutes. Values are never
   accent-coloured.
 - Favourites: three `PosterCard`s with a heart and whole-number rating under each.
@@ -172,7 +174,7 @@ Page routes should normally start with `PageHeader` from `components/ui/section.
   onto more lines, never truncated. Changes against last year read `↑ 9d 21h vs 2025`.
 - On this day: one card with a small poster, title and `year · with <companion> · rating`.
 - Descriptions use short sentences and commas, no em-dashes. Rows with no data are hidden.
-- No charts on this page; resist adding secondary breakdowns just to fill space.
+- Charts are limited to the all-time bar and the year bars; resist adding secondary breakdowns.
 
 `PageHeader` is the standard large-title row:
 
