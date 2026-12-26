@@ -158,7 +158,7 @@ Page routes should normally start with `PageHeader` from `components/ui/section.
 
 ### Insights
 
-- All-time sits at the top without a card: a 17px "<time> watched all-time" line, one stacked bar
+- All-time sits at the top without a card: a 17px line, the time bold and "watched all-time" in `text-2`, one stacked bar
   (movies `--chart-blue`, shows `--chart-purple`) and a 13px key with counts and time.
 - Year picker is a bar chart, one bar per year, newest on the left, height by time watched; the
   selected bar is `bg-accent`, others `bg-surface-muted`; each column is the tap target. It scrolls

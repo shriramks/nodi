@@ -96,7 +96,8 @@ function AllTime({ stats }: { stats: LibraryStats }) {
   return (
     <section className="space-y-2">
       <p className="tabnum text-[17px] font-semibold leading-[1.4]">
-        {formatRuntime(stats.movieRuntimeMinutes + stats.showRuntimeMinutes)} watched all-time
+        {formatRuntime(stats.movieRuntimeMinutes + stats.showRuntimeMinutes)}{" "}
+        <span className="font-normal text-text-2">watched all-time</span>
       </p>
       <div aria-hidden="true" className="flex h-3.5 gap-0.5 overflow-hidden rounded-full bg-surface-muted">
         {parts.map((part) => (
