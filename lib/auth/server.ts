@@ -2,20 +2,17 @@ import "server-only";
 
 import { cache } from "react";
 import { redirect } from "next/navigation";
-import type { User } from "@supabase/supabase-js";
 
 import { AUTH_ROUTE } from "@/lib/auth/paths";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
-export const getCurrentUser = cache(async (): Promise<User | null> => {
+// `getClaims` verifies the token's signature against the project's cached public key, so there is no
+// Auth server round trip. A session revoked elsewhere stays valid until its access token expires.
+export const getCurrentUser = cache(async (): Promise<{ id: string } | null> => {
   const supabase = await createSupabaseServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser().catch(() => ({
-    data: { user: null },
-  }));
+  const { data } = await supabase.auth.getClaims().catch(() => ({ data: null }));
 
-  return user;
+  return data ? { id: data.claims.sub } : null;
 });
 
 export async function requireUser() {

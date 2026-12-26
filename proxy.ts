@@ -36,11 +36,9 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser().catch(() => ({
-    data: { user: null },
-  }));
+  // Verifies the token locally and refreshes an expired session.
+  const { data } = await supabase.auth.getClaims().catch(() => ({ data: null }));
+  const user = data?.claims;
   const pathname = request.nextUrl.pathname;
 
   if (pathname === "/") {
