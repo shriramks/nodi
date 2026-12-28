@@ -148,7 +148,8 @@ files, then inspect only direct imports, direct callers, or the relevant route b
 - Wishlist route: `app/(shell)/wishlist/page.tsx`
   - Loads queued media with `listMediaLibraryMoviesPage({ status: "to_watch", type })`.
   - Defers `listTags()` until the user opens the bulk tag sheet.
-  - Reuses `LibraryGrid`.
+  - Reuses `LibraryGrid`, which also renders this page's header. No month headings; rating and runtime
+    under each poster (`lib/media/wishlist-sort.ts`, mirrored by the RPC ordering).
   - `/to-watch` redirects here via `app/(shell)/to-watch/page.tsx`.
 - Route params and filter parsing shared: `app/(shell)/library/library-route.ts`.
 - Grid UI, sorting, local filter sheet, grouping, selection: `components/library/library-grid.tsx`

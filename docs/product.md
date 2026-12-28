@@ -670,11 +670,14 @@ Reason:
 - `UserMovieWithMovie` includes `tags: Tag[]` (fetched via parallel query in `listUserMovies`)
 
 ### To Watch
-- same card pattern as Movies
-- sort options: recently added, title — each asc/desc; no filter (no ratings, no tags to filter by)
-- sort toolbar shows only the 44px-high icon+label Sort pill (no Filter pill)
+- poster grid with no month headings; under each poster the TMDB rating and runtime, whichever are known
+  (a show's runtime is one episode)
+- header: search and settings, no queued count; below it an All / Movies / Shows switch and a sort button
+- sort options: recently added, release date, TMDB rating, runtime, title — each asc/desc; no filter
+- missing values sort last in both directions; by runtime, shows follow movies
 - if marked watched, auto-remove from To Watch
-- multi-select: same Select flow; bulk bar offers Tag, Rate, and Mark Watched
+- multi-select: "Select titles" in the sort sheet, offered when every listed title is a movie; bulk bar
+  offers Tag, Rate, and Mark Watched
 
 ### Up Next
 - tab destination at `/watching`, first in the bottom nav (Up Next / Library / Wishlist / Insights);

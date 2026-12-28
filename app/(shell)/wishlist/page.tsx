@@ -28,28 +28,21 @@ export default async function WishlistPage({
 
   return (
     <main className="space-y-4">
-      <PageHeader
-        title="Wishlist"
-        action={<SettingsSheet />}
-        subtitle={(
-          <>
-            <span className="tabnum">{queuePage.totalCount}</span> queued
-            {type !== "all" && <> · {type === "movie" ? "Movies" : "Shows"}</>}
-          </>
-        )}
-      />
-
-      {queuePage.movies.length > 0 ? (
+      {queuePage.movies.length > 0 || type !== "all" ? (
         <LibraryGrid
           key={type}
           initialPage={queuePage}
           pageStatus="to_watch"
           libraryType={type}
+          headerAction={<SettingsSheet />}
         />
       ) : (
-        <section className="rounded-2xl border border-dashed border-border bg-surface p-4 text-[15px] leading-[1.4] text-text-2">
-          No queued titles yet. Search for a title to add it to your wishlist.
-        </section>
+        <>
+          <PageHeader title="Wishlist" action={<SettingsSheet />} />
+          <section className="rounded-2xl border border-dashed border-border bg-surface p-4 text-[15px] leading-[1.4] text-text-2">
+            No queued titles yet. Search for a title to add it to your wishlist.
+          </section>
+        </>
       )}
     </main>
   );

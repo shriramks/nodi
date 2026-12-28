@@ -50,7 +50,14 @@ export type UserMovieListOptions = {
   };
 };
 
-export type LibraryMovieSortKey = "watched_date" | "added_date" | "rating" | "title";
+export type LibraryMovieSortKey =
+  | "watched_date"
+  | "added_date"
+  | "rating"
+  | "title"
+  | "release_date"
+  | "tmdb_rating"
+  | "runtime";
 export type LibraryMovieSortDirection = "asc" | "desc";
 
 export type LibraryMoviePageOptions = {

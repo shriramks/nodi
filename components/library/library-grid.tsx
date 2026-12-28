@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useMemo, useEffect, useRef } from "react";
+import { useState, useCallback, useMemo, useEffect, useRef, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowUpDown, Check, ChevronDown, ChevronRight, Clapperboard, CircleCheck, ListFilter, LoaderCircle, Search, X } from "lucide-react";
 import { PosterCard } from "@/components/movie/poster-card";
@@ -8,6 +8,7 @@ import { BulkActionsBar } from "@/components/movie/bulk-actions-bar";
 import { TmdbImagePrefetcher } from "@/components/media/tmdb-image-prefetcher";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import {
+  PageHeader,
   SectionHeader,
   SheetSection,
   SheetSectionDivider,
@@ -23,11 +24,12 @@ import type {
 } from "@/lib/db/types";
 import type { LibraryMoviePage } from "@/lib/db/queries";
 import { watchPlaceLabels, watchPlaces, type WatchPlace } from "@/lib/media/watch-context";
+import { compareByMetadata, posterDetailLine } from "@/lib/media/wishlist-sort";
 import { tmdbImagePrefetchUrls } from "@/lib/providers/tmdb/images";
 
 // ─── Sort / filter types ──────────────────────────────────────────────────────
 
-type SortKey = "watched_date" | "added_date" | "rating" | "title";
+type SortKey = "watched_date" | "added_date" | "rating" | "title" | "release_date" | "tmdb_rating" | "runtime";
 type SortDir = "asc" | "desc";
 type RatingOp = ">=" | ">" | "=" | "<" | "<=";
 type TimeMode = "year" | "month";
@@ -69,6 +71,24 @@ const TO_WATCH_SORT_OPTIONS: SortOption[] = [
     dirLabel: (d) => (d === "desc" ? "Latest first" : "Oldest first"),
   },
   {
+    key: "release_date",
+    label: "Release date",
+    defaultDir: "desc",
+    dirLabel: (d) => (d === "desc" ? "Newest first" : "Oldest first"),
+  },
+  {
+    key: "tmdb_rating",
+    label: "TMDB rating",
+    defaultDir: "desc",
+    dirLabel: (d) => (d === "desc" ? "High to low" : "Low to high"),
+  },
+  {
+    key: "runtime",
+    label: "Runtime",
+    defaultDir: "asc",
+    dirLabel: (d) => (d === "asc" ? "Shortest first" : "Longest first"),
+  },
+  {
     key: "title",
     label: "Title",
     defaultDir: "asc",
@@ -100,6 +120,8 @@ type Props = {
   libraryType?: MediaTypeFilter;
   activeFilters?: MovieLibraryActiveFilters;
   filterOptions?: MovieLibraryFilterOptions;
+  /** Wishlist only: the grid owns that page's header so Search can sit beside this. */
+  headerAction?: ReactNode;
 };
 
 export type MovieLibraryActiveFilters = {
@@ -131,6 +153,7 @@ export function LibraryGrid({
   libraryType = "all",
   activeFilters = emptyActiveFilters,
   filterOptions = emptyFilterOptions,
+  headerAction,
 }: Props) {
   const router = useRouter();
   const pathname = usePathname();
@@ -602,6 +625,10 @@ export function LibraryGrid({
           cmp = a.movie.title.localeCompare(b.movie.title);
           break;
         }
+        case "release_date":
+        case "tmdb_rating":
+        case "runtime":
+          return compareByMetadata(a.movie, b.movie, sortKey, sortDir);
       }
       return sortDir === "asc" ? cmp : -cmp;
     };
@@ -616,7 +643,7 @@ export function LibraryGrid({
 
   const groups = useMemo((): Group[] | null => {
     if (isSearching) return null;
-    if (sortKey === "title") return null;
+    if (!isWatched || sortKey === "title") return null;
 
     const map = new Map<string, LibraryMovie[]>();
     for (const um of processed) {
@@ -624,10 +651,7 @@ export function LibraryGrid({
       if (sortKey === "rating") {
         label = um.personal_rating !== null ? String(um.personal_rating) : "Unrated";
       } else {
-        const dateStr =
-          sortKey === "added_date"
-            ? (um.watchlisted_at ?? um.added_at)
-            : um.last_watched_at;
+        const dateStr = um.last_watched_at;
         label = dateStr
           ? new Date(dateStr).toLocaleString("en-US", { month: "long", year: "numeric" })
           : "Unknown";
@@ -638,7 +662,7 @@ export function LibraryGrid({
     }
 
     return [...map.entries()].map(([label, items]) => ({ label, items }));
-  }, [processed, sortKey, isSearching]);
+  }, [processed, sortKey, isSearching, isWatched]);
 
   // ─── Render ───────────────────────────────────────────────────────────────
 
@@ -654,6 +678,25 @@ export function LibraryGrid({
   return (
     <>
       <TmdbImagePrefetcher urls={posterPrefetchUrls} />
+      {!isWatched && (
+        <PageHeader
+          title="Wishlist"
+          action={(
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={openSearch}
+                aria-label="Search wishlist"
+                disabled={isSelecting}
+                className="inline-flex size-11 items-center justify-center rounded-full text-text-2 active:bg-tap-active active:text-foreground disabled:opacity-40"
+              >
+                <Search aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.2} />
+              </button>
+              {headerAction}
+            </div>
+          )}
+        />
+      )}
       <div className="space-y-3">
         {/* Toolbar */}
         <div className="flex items-center justify-between gap-2">
@@ -687,6 +730,37 @@ export function LibraryGrid({
                 <X aria-hidden="true" className="h-4 w-4" strokeWidth={2.2} />
               </button>
             </div>
+          ) : !isWatched ? (
+            <>
+              <div role="radiogroup" aria-label="Type" className="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-surface-muted p-1">
+                {LIBRARY_TYPE_OPTIONS.map((option) => (
+                  <button
+                    key={option.type}
+                    type="button"
+                    role="radio"
+                    aria-checked={libraryType === option.type}
+                    onClick={() => applyLibraryType(option.type)}
+                    className={[
+                      "min-h-10 rounded-lg text-[13px] font-semibold",
+                      libraryType === option.type ? "bg-accent/10 text-accent" : "text-text-2",
+                    ].join(" ")}
+                  >
+                    {option.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={openSortSheet}
+                aria-label="Sort"
+                className={[
+                  "inline-flex size-11 shrink-0 items-center justify-center rounded-full border",
+                  sortPillActive ? "border-accent/40 text-accent" : "border-border text-text-2",
+                ].join(" ")}
+              >
+                <ArrowUpDown aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.2} />
+              </button>
+            </>
           ) : (
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button
@@ -752,7 +826,7 @@ export function LibraryGrid({
             </div>
           )}
 
-          {!isSelecting && !isSearchOpen && (
+          {isWatched && !isSelecting && !isSearchOpen && (
             <button
               type="button"
               onClick={openSearch}
@@ -764,7 +838,7 @@ export function LibraryGrid({
             </button>
           )}
 
-          {canBulkSelect && !isSearchOpen && (
+          {(isWatched ? canBulkSelect && !isSearchOpen : isSelecting) && (
             <button
               type="button"
               onClick={isSelecting ? exitSelectMode : enterSelectMode}
@@ -807,7 +881,9 @@ export function LibraryGrid({
           <section className="rounded-2xl border border-dashed border-border bg-surface p-4 text-[15px] leading-[1.4] text-text-2">
             {isSearching
               ? `No titles match "${searchQuery.trim()}".`
-              : "No library items match the current filter."}
+              : isWatched
+                ? "No library items match the current filter."
+                : "No queued titles yet. Search for a title to add it to your wishlist."}
           </section>
         ) : groups ? (
           <div className="space-y-1">
@@ -835,18 +911,24 @@ export function LibraryGrid({
             ))}
           </div>
         ) : (
-          <section className={gridClass}>
+          <section className={isWatched ? gridClass : `${gridClass} gap-y-3`}>
             {processed.map(({ movie }) => (
-              <PosterCard
-                key={movie.id}
-                movieId={movie.id}
-                title={movie.title}
-                posterPath={movie.poster_path}
-                href={libraryHref(movie)}
-                isSelectable={isSelecting}
-                isSelected={selectedIds.has(movie.id)}
-                onToggle={handleToggle}
-              />
+              <div key={movie.id}>
+                <PosterCard
+                  movieId={movie.id}
+                  title={movie.title}
+                  posterPath={movie.poster_path}
+                  href={libraryHref(movie)}
+                  isSelectable={isSelecting}
+                  isSelected={selectedIds.has(movie.id)}
+                  onToggle={handleToggle}
+                />
+                {!isWatched && (
+                  <p className="tabnum mt-1.5 truncate text-center text-[13px] text-text-2">
+                    {posterDetailLine(movie)}
+                  </p>
+                )}
+              </div>
             ))}
           </section>
         )}
@@ -962,6 +1044,20 @@ export function LibraryGrid({
               ))}
             </div>
           </SheetSection>
+          {!isWatched && canBulkSelect && processed.length > 0 && (
+            <div className="px-5 pb-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSortSheetOpen(false);
+                  enterSelectMode();
+                }}
+                className="flex h-11 w-full items-center justify-center rounded-xl border border-border text-[15px] font-medium text-text-2 active:bg-tap-active"
+              >
+                Select titles
+              </button>
+            </div>
+          )}
           <div className="h-2" />
         </BottomSheet>
       )}

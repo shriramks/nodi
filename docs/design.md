@@ -344,7 +344,7 @@ Rules:
 
 Use for:
 - Library
-- Wishlist
+- Wishlist (segmented control, see WishlistToolbar)
 
 Rules:
 - Default selection is `All`.
@@ -477,6 +477,11 @@ Inactive chip: `border border-border bg-surface text-text-2`.
 Use for:
 - browsing watched movies by tag
 - browsing watched movies by language when filter mode is active
+
+### WishlistToolbar
+Search and Settings sit in the header. One row below: a segmented All / Movies / Shows control and a
+44px round sort button (accent when not the default sort). No month headings. Under each poster, one
+centred 13px `text-2` line: `★ 7.8 · 1h 46m`.
 
 ### MovieLibraryToolbar
 ```text

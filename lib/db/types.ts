@@ -694,7 +694,7 @@ export type Database = {
           p_rating_value?: number | null;
           p_search?: string | null;
           p_sort_direction?: "asc" | "desc" | null;
-          p_sort_key?: "watched_date" | "added_date" | "rating" | "title" | null;
+          p_sort_key?: "watched_date" | "added_date" | "rating" | "title" | "release_date" | "tmdb_rating" | "runtime" | null;
           p_status: MovieStatus;
           p_tag_names?: string[] | null;
           p_watched_end?: string | null;
@@ -767,6 +767,9 @@ export type LibraryMovie = {
   updated_at: string;
   movie: Pick<MediaItem, "id" | "poster_path" | "title"> & {
     type?: MediaType;
+    release_date?: string | null;
+    tmdb_vote_average?: number | null;
+    runtime_minutes?: number | null;
   };
 };
 

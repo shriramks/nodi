@@ -13,7 +13,15 @@ const pageSize = 48;
 const maximumLimit = 100;
 const maximumOffset = 10_000;
 const ratingOps = [">=", ">", "=", "<", "<="] as const;
-const sortKeys = ["watched_date", "added_date", "rating", "title"] as const;
+const sortKeys = [
+  "watched_date",
+  "added_date",
+  "rating",
+  "title",
+  "release_date",
+  "tmdb_rating",
+  "runtime",
+] as const;
 const sortDirections = ["asc", "desc"] as const;
 const libraryTypes = ["all", "movie", "show"] as const;
 
