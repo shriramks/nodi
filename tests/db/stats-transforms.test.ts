@@ -432,6 +432,21 @@ describe("stats transforms", () => {
       yearBuckets: [],
       genreBreakdown: [],
       languageBreakdown: [],
+      companionCount: 0,
+      placeCounts: { home: 0, theatre: 0, flight: 0 },
     });
+  });
+
+  it("counts each title once per companion and place", () => {
+    const watch = { movie_id: "movie-a", watched_at: "2026-01-01T12:00:00.000Z", movies: null };
+
+    const summary = buildWatchedLibrarySummary([
+      { ...watch, with_companion: true, place: "home" },
+      { ...watch, with_companion: true, place: "home" },
+      { ...watch, with_companion: false, place: "theatre" },
+    ]);
+
+    expect(summary.companionCount).toBe(1);
+    expect(summary.placeCounts).toEqual({ home: 1, theatre: 1, flight: 0 });
   });
 });

@@ -122,7 +122,7 @@ setMediaMovieWatchStatus
 
 | Surface | Query | Tables read |
 | --- | --- | --- |
-| Library (`/library`) | `listMediaLibraryMoviesPage` -> `list_media_library_movies_page` RPC | `user_media` + `media_items` + filters from `media_watch_activity` / `user_media_tags` |
+| Library (`/library`) | `listMediaLibraryMoviesPage` -> `list_media_library_movies_page` RPC | `user_media` + `media_items` + filters from `media_watch_activity` (date, companion, place) / `user_media_tags` |
 | Wishlist (`/wishlist`) | same RPC, `p_status = 'to_watch'` | `user_media` + `media_items` |
 | Movie detail (`/movie/[movieId]`) | `getMediaDetail` | `media_items` + `user_media` + `media_watch_activity` + `user_media_tags` + `media_provider_mappings` |
 | Search results | TMDB API plus local state lookup | `media_provider_mappings` + `user_media` |

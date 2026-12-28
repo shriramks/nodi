@@ -197,6 +197,10 @@ Library watched bucket; `20261002140000_library_includes_watching_status.sql` re
 bucket matches `done`, `stopped` and `watching` again, so in-progress shows appear on both Now Watching
 (`/watching`) and Library.
 
+`supabase/migrations/20261228120000_add_library_watch_context_filters.sql` adds `p_with_companion`
+and `p_place` to `list_media_library_movies_page`. Watched date, companion and place are checked
+against the same `media_watch_activity` row.
+
 `supabase/migrations/20260528203000_retarget_movie_cast_media_fk.sql` retargets
 `movie_cast.movie_id` from the legacy `movies` table to the same UUID in `media_items`. This keeps
 movie cast rows available for the current detail UI while allowing the legacy `movies` table to be

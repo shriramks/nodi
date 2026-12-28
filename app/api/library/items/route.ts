@@ -7,6 +7,7 @@ import {
 } from "@/lib/db/queries";
 import type { MediaTypeFilter, MovieStatus } from "@/lib/db/types";
 import { isAppError } from "@/lib/errors";
+import { parseWatchPlace } from "@/lib/media/watch-context";
 
 const pageSize = 48;
 const maximumLimit = 100;
@@ -42,6 +43,8 @@ export async function GET(request: NextRequest) {
         watchedYear: parseYear(params.get("year")),
         watchedMonth: parseMonth(params.get("month")),
         includeArchived: params.get("archived") === "show",
+        withCompanion: params.get("companion") === "with",
+        place: parseWatchPlace(params.get("place")),
       },
       search: cleanParam(params.get("q")),
     });

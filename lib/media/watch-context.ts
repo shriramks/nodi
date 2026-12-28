@@ -2,6 +2,10 @@ export const watchPlaces = ["home", "theatre", "flight"] as const;
 
 export type WatchPlace = (typeof watchPlaces)[number];
 
+export function parseWatchPlace(value: string | null | undefined) {
+  return watchPlaces.find((place) => place === value);
+}
+
 export type WatchContext = {
   withCompanion: boolean;
   place: WatchPlace | null;

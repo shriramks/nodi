@@ -16,6 +16,7 @@ import type {
   WatchedLibrarySummary,
 } from "@/lib/db/types";
 import { validateUuid } from "@/lib/db/validation";
+import type { WatchPlace } from "@/lib/media/watch-context";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { monthRange, normalizeTagNames, yearRange } from "./query-utils";
 import {
@@ -44,6 +45,8 @@ export type UserMovieListOptions = {
     watchedYear?: string;
     watchedMonth?: string;
     includeArchived?: boolean;
+    withCompanion?: boolean;
+    place?: WatchPlace;
   };
 };
 
@@ -132,7 +135,7 @@ export type MediaWatchActivityAnalyticsRow = MediaStatsWatchRow;
 
 export type MediaWatchedLibrarySummaryRow = Pick<
   MediaWatchActivity,
-  "media_id" | "watched_at"
+  "media_id" | "watched_at" | "with_companion" | "place"
 > & {
   media_items: Pick<
     MediaItem,
@@ -194,6 +197,8 @@ export async function listMediaLibraryMoviesPage(
     p_watched_end: watchedRange?.end ?? null,
     p_search: options.search?.trim() || null,
     p_include_archived: options.filters?.includeArchived ?? false,
+    ...(options.filters?.withCompanion ? { p_with_companion: true } : {}),
+    ...(options.filters?.place ? { p_place: options.filters.place } : {}),
   });
 
   if (error) {
@@ -234,6 +239,8 @@ export async function getMediaWatchedMovieLibrarySummary(
     movie_id: row.media_id,
     watched_at: row.watched_at,
     movies: row.media_items,
+    with_companion: row.with_companion,
+    place: row.place,
   } satisfies WatchedLibrarySummaryRow)));
 }
 
@@ -576,7 +583,7 @@ export async function listMediaWatchedLibrarySummaryRows(
   for (let offset = 0; ; offset += mediaPageSize) {
     let query = supabase
       .from("media_watch_activity")
-      .select("media_id, watched_at, media_items!inner(id, type, original_language, primary_genre_name)")
+      .select("media_id, watched_at, with_companion, place, media_items!inner(id, type, original_language, primary_genre_name)")
       .eq("user_id", user.id);
 
     if (type !== "all") {

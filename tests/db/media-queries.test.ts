@@ -417,7 +417,7 @@ describe("media queries", () => {
     ]);
 
     expect(activityQuery.select).toHaveBeenCalledWith(
-      "media_id, watched_at, media_items!inner(id, type, original_language, primary_genre_name)",
+      "media_id, watched_at, with_companion, place, media_items!inner(id, type, original_language, primary_genre_name)",
     );
   });
 

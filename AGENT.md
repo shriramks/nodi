@@ -156,7 +156,7 @@ files, then inspect only direct imports, direct callers, or the relevant route b
   - Sorts watched by watched date, rating, or title.
   - Sorts to-watch by added date or title.
   - Watched filters are URL-backed and applied by the server query.
-  - Filter sheet exposes genre, language, watched year/month, tags, and rating.
+  - Filter sheet exposes genre, language, watched year/month, tags, rating, companion, and place.
   - Sort-sheet selection and direction are explicit; filter-sheet draft changes use explicit clear/apply actions.
   - Type, Filter, and Sort use 44px icon+label pills; the active-filter reset action is a separate 44x44 icon button.
   - Select uses a separate 44x44 icon button with a circular check affordance.

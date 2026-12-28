@@ -14,6 +14,7 @@ import {
   SheetSectionHeader,
   SheetScrollBleed,
 } from "@/components/ui/section";
+import { useWatchContext } from "@/components/watch/watch-context";
 import type {
   LibraryMovie,
   LibraryStatsTimeBucket,
@@ -21,6 +22,7 @@ import type {
   Tag,
 } from "@/lib/db/types";
 import type { LibraryMoviePage } from "@/lib/db/queries";
+import { watchPlaceLabels, watchPlaces, type WatchPlace } from "@/lib/media/watch-context";
 import { tmdbImagePrefetchUrls } from "@/lib/providers/tmdb/images";
 
 // ─── Sort / filter types ──────────────────────────────────────────────────────
@@ -109,6 +111,8 @@ export type MovieLibraryActiveFilters = {
   year?: string;
   month?: string;
   includeArchived?: boolean;
+  withCompanion?: boolean;
+  place?: WatchPlace;
 };
 
 export type MovieLibraryFilterOptions = {
@@ -116,6 +120,8 @@ export type MovieLibraryFilterOptions = {
   languages: Array<{ key: string; label: string; count: number }>;
   years: LibraryStatsTimeBucket[];
   months: LibraryStatsTimeBucket[];
+  companionCount: number;
+  placeCounts: Record<WatchPlace, number>;
 };
 
 export function LibraryGrid({
@@ -130,6 +136,7 @@ export function LibraryGrid({
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const isWatched = pageStatus === "watched";
+  const { companion } = useWatchContext();
   const availableTags = allTags ?? [];
   const sortOptions = isWatched ? WATCHED_SORT_OPTIONS : TO_WATCH_SORT_OPTIONS;
 
@@ -154,6 +161,8 @@ export function LibraryGrid({
   const [draftYear, setDraftYear] = useState<string | undefined>(activeFilters.year ?? yearFromMonth(activeFilters.month));
   const [draftMonth, setDraftMonth] = useState<string | undefined>(activeFilters.month);
   const [draftIncludeArchived, setDraftIncludeArchived] = useState(activeFilters.includeArchived ?? false);
+  const [draftWithCompanion, setDraftWithCompanion] = useState(activeFilters.withCompanion ?? false);
+  const [draftPlace, setDraftPlace] = useState<WatchPlace | undefined>(activeFilters.place);
   const [movies, setMovies] = useState(initialPage.movies);
   const [totalCount, setTotalCount] = useState(initialPage.totalCount);
   const [nextOffset, setNextOffset] = useState(initialPage.nextOffset);
@@ -406,7 +415,7 @@ export function LibraryGrid({
     router.push(pathname);
   }
 
-  function removeActiveFilter(kind: "genre" | "language" | "tag" | "rating" | "date" | "archived", value?: string) {
+  function removeActiveFilter(kind: FilterChipKind, value?: string) {
     const params = new URLSearchParams(searchParams.toString());
 
     if (kind === "tag") {
@@ -440,6 +449,8 @@ export function LibraryGrid({
     setDraftYear(undefined);
     setDraftMonth(undefined);
     setDraftIncludeArchived(false);
+    setDraftWithCompanion(false);
+    setDraftPlace(undefined);
   }
 
   function clearDraftDateFilter() {
@@ -458,6 +469,8 @@ export function LibraryGrid({
     setDraftYear(activeFilters.year ?? yearFromMonth(activeFilters.month));
     setDraftMonth(activeFilters.month);
     setDraftIncludeArchived(activeFilters.includeArchived ?? false);
+    setDraftWithCompanion(activeFilters.withCompanion ?? false);
+    setDraftPlace(activeFilters.place);
     setFilterSheetView("main");
     setFilterSheetOpen(true);
   }
@@ -481,6 +494,8 @@ export function LibraryGrid({
       params.set("year", draftFilters.year);
     }
     if (draftFilters.includeArchived) params.set("archived", "show");
+    if (draftFilters.withCompanion) params.set("companion", "with");
+    if (draftFilters.place) params.set("place", draftFilters.place);
 
     const query = params.toString();
     router.push(query ? `${pathname}?${query}` : pathname);
@@ -518,7 +533,7 @@ export function LibraryGrid({
     : "Sort";
   const typePillActive = libraryType !== "all";
   const typePillLabel = libraryTypeLabel(libraryType);
-  const filterPillLabel = hasActiveFilter ? summarizeFilters(activeFilters) : "Filter";
+  const filterPillLabel = hasActiveFilter ? summarizeFilters(activeFilters, companion) : "Filter";
   const draftFilters: MovieLibraryActiveFilters = {
     genre: draftGenre,
     language: draftLanguage,
@@ -528,6 +543,8 @@ export function LibraryGrid({
     year: draftTimeMode === "year" ? draftYear : undefined,
     month: draftTimeMode === "month" ? draftMonth : undefined,
     includeArchived: draftIncludeArchived,
+    withCompanion: draftWithCompanion,
+    place: draftPlace,
   };
   const hasDraftFilter = countActiveFilters(draftFilters) > 0;
   const selectedDraftSortOption = sortOptions.find((option) => option.key === draftSortState.key)!;
@@ -545,7 +562,7 @@ export function LibraryGrid({
     : draftYear
       ? `Year: ${draftYear}`
       : "All time";
-  const activeFilterChips = activeFilterChipItems(activeFilters);
+  const activeFilterChips = activeFilterChipItems(activeFilters, companion);
 
   // ─── Search ───────────────────────────────────────────────────────────────
 
@@ -1264,6 +1281,35 @@ export function LibraryGrid({
                 </>
               )}
 
+              <SheetSection>
+                <SheetSectionHeader>Watched with</SheetSectionHeader>
+                <div className="flex flex-wrap gap-2">
+                  <FilterChip
+                    active={draftWithCompanion}
+                    label={companion}
+                    count={filterOptions.companionCount}
+                    onClick={() => setDraftWithCompanion((current) => !current)}
+                  />
+                </div>
+              </SheetSection>
+              <SheetSectionDivider />
+
+              <SheetSection>
+                <SheetSectionHeader>Watched at</SheetSectionHeader>
+                <div className="flex flex-wrap gap-2">
+                  {watchPlaces.map((place) => (
+                    <FilterChip
+                      key={place}
+                      active={draftPlace === place}
+                      label={watchPlaceLabels[place]}
+                      count={filterOptions.placeCounts[place]}
+                      onClick={() => setDraftPlace((current) => current === place ? undefined : place)}
+                    />
+                  ))}
+                </div>
+              </SheetSection>
+              <SheetSectionDivider />
+
               {filterOptions.genres.length > 0 && (
                 <>
                   <SheetSection>
@@ -1365,6 +1411,8 @@ const emptyFilterOptions: MovieLibraryFilterOptions = {
   languages: [],
   years: [],
   months: [],
+  companionCount: 0,
+  placeCounts: { home: 0, theatre: 0, flight: 0 },
 };
 
 function initialSortState(sortOptions: SortOption[]) {
@@ -1424,7 +1472,7 @@ function FilterChip({
 }
 
 function clearFilterParams(params: URLSearchParams) {
-  for (const key of ["genre", "language", "tag", "ratingOp", "rating", "year", "month", "archived"]) {
+  for (const key of ["genre", "language", "tag", "ratingOp", "rating", "year", "month", "archived", "companion", "place"]) {
     params.delete(key);
   }
 }
@@ -1437,19 +1485,30 @@ function countActiveFilters(filters: MovieLibraryActiveFilters) {
   if (filters.ratingVal !== null) count += 1;
   if (filters.month || filters.year) count += 1;
   if (filters.includeArchived) count += 1;
+  if (filters.withCompanion) count += 1;
+  if (filters.place) count += 1;
   return count;
 }
 
-function activeFilterChipItems(filters: MovieLibraryActiveFilters): Array<{
-  kind: "genre" | "language" | "tag" | "rating" | "date" | "archived";
-  label: string;
-  value?: string;
-}> {
-  const chips: Array<{
-    kind: "genre" | "language" | "tag" | "rating" | "date" | "archived";
-    label: string;
-    value?: string;
-  }> = [];
+type FilterChipKind =
+  | "genre"
+  | "language"
+  | "tag"
+  | "rating"
+  | "date"
+  | "archived"
+  | "companion"
+  | "place";
+
+function activeFilterChipItems(filters: MovieLibraryActiveFilters, companion: string) {
+  const chips: Array<{ kind: FilterChipKind; label: string; value?: string }> = [];
+
+  if (filters.withCompanion) {
+    chips.push({ kind: "companion", label: `With ${companion}` });
+  }
+  if (filters.place) {
+    chips.push({ kind: "place", label: watchPlaceLabels[filters.place] });
+  }
 
   if (filters.month) {
     chips.push({ kind: "date", label: monthLabel(filters.month) });
@@ -1475,9 +1534,11 @@ function activeFilterChipItems(filters: MovieLibraryActiveFilters): Array<{
   return chips;
 }
 
-function summarizeFilters(filters: MovieLibraryActiveFilters) {
+function summarizeFilters(filters: MovieLibraryActiveFilters, companion: string) {
   const count = countActiveFilters(filters);
   if (count > 1) return `${count} filters`;
+  if (filters.withCompanion) return `With ${companion}`;
+  if (filters.place) return watchPlaceLabels[filters.place];
   if (filters.genre) return filters.genre;
   if (filters.language) return languageLabel(filters.language);
   if (filters.month) return monthLabel(filters.month);
@@ -1552,4 +1613,6 @@ function appendFilterParams(
     params.set("year", filters.year);
   }
   if (filters.includeArchived) params.set("archived", "show");
+  if (filters.withCompanion) params.set("companion", "with");
+  if (filters.place) params.set("place", filters.place);
 }

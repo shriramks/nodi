@@ -12,6 +12,7 @@ import type {
   UserMediaTag,
   WatchedLibrarySummary,
 } from "@/lib/db/types";
+import type { WatchPlace } from "@/lib/media/watch-context";
 
 const maxBreakdownItems = 10;
 const unknownKey = "unknown";
@@ -42,6 +43,8 @@ export type WatchedLibrarySummaryRow = {
   movie_id: string;
   watched_at: string;
   movies: WatchedLibrarySummaryMovie | null;
+  with_companion?: boolean;
+  place?: WatchPlace | null;
 };
 
 export type TagAnalyticsRow = {
@@ -384,7 +387,20 @@ export function buildWatchedLibrarySummary(
         label: formatLanguageLabel(language),
       };
     }),
+    companionCount: countTitles(watchRows, (row) => row.with_companion === true),
+    placeCounts: {
+      home: countTitles(watchRows, (row) => row.place === "home"),
+      theatre: countTitles(watchRows, (row) => row.place === "theatre"),
+      flight: countTitles(watchRows, (row) => row.place === "flight"),
+    },
   };
+}
+
+function countTitles(
+  rows: WatchedLibrarySummaryRow[],
+  matches: (row: WatchedLibrarySummaryRow) => boolean,
+) {
+  return new Set(rows.filter(matches).map((row) => row.movie_id)).size;
 }
 
 function buildWatchedMovies(rows: WatchedMovieSourceRow[]): WatchedMovieSummary[] {

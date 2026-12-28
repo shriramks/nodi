@@ -5,11 +5,14 @@ import { LibraryGrid } from "@/components/library/library-grid";
 import { SettingsSheet } from "@/components/settings/settings-sheet";
 import { PageHeader } from "@/components/ui/section";
 import {
+  getCompanionTagName,
   getMediaWatchedMovieLibrarySummary,
   listMediaLibraryMoviesPage,
   listTags,
 } from "@/lib/db/queries";
 import type { LibraryStatsBreakdownItem, MediaTypeFilter } from "@/lib/db/types";
+import { companionLabel } from "@/lib/media/format";
+import { watchContextParts } from "@/lib/media/watch-context";
 import {
   firstParam,
   parseLibraryType,
@@ -45,12 +48,15 @@ export default async function LibraryPage({
         watchedYear: filters.year,
         watchedMonth: filters.month,
         includeArchived: filters.includeArchived,
+        withCompanion: filters.withCompanion,
+        place: filters.place,
       },
     }),
     getMediaWatchedMovieLibrarySummary(type),
     listTags(),
   ]);
-  const activeLabels = filterLabels(filters, allTags, type);
+  const companion = companionLabel(getCompanionTagName());
+  const activeLabels = filterLabels(filters, allTags, type, companion);
   const returnToStatsHref = safeStatsHref(firstParam(params.returnTo));
   const showStatsReturn = firstParam(params.from) === "stats";
 
@@ -91,6 +97,8 @@ export default async function LibraryPage({
             languages: breakdownOptions(summary.languageBreakdown.filter((item) => item.key !== "unknown")),
             years: [...summary.yearBuckets].filter((bucket) => bucket.count > 0).reverse(),
             months: summary.monthBuckets,
+            companionCount: summary.companionCount,
+            placeCounts: summary.placeCounts,
           }}
         />
       ) : (
@@ -114,10 +122,16 @@ function filterLabels(
   filters: ReturnType<typeof parseMovieFilters>,
   tags: { name: string }[],
   type: MediaTypeFilter,
+  companion: string,
 ) {
   const labels: string[] = [];
 
   if (type !== "all") labels.push(type === "movie" ? "Movies" : "Shows");
+  const context = watchContextParts(
+    { withCompanion: filters.withCompanion, place: filters.place ?? null },
+    companion,
+  );
+  if (context.length > 0) labels.push(context.map((part) => part.join(" ")).join(" "));
   if (filters.genre) labels.push(filters.genre);
   if (filters.language) labels.push(languageLabel(filters.language));
   if (filters.month) labels.push(monthLabel(filters.month));

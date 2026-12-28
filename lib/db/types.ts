@@ -689,6 +689,7 @@ export type Database = {
           p_language?: string | null;
           p_limit?: number;
           p_offset?: number;
+          p_place?: "home" | "theatre" | "flight" | null;
           p_rating_op?: ">=" | ">" | "=" | "<" | "<=" | null;
           p_rating_value?: number | null;
           p_search?: string | null;
@@ -698,6 +699,7 @@ export type Database = {
           p_tag_names?: string[] | null;
           p_watched_end?: string | null;
           p_watched_start?: string | null;
+          p_with_companion?: boolean;
         };
         Returns: {
           added_at: string;
@@ -874,4 +876,6 @@ export type WatchedLibrarySummary = {
   yearBuckets: LibraryStatsTimeBucket[];
   genreBreakdown: LibraryStatsBreakdownItem[];
   languageBreakdown: LibraryStatsBreakdownItem[];
+  companionCount: number;
+  placeCounts: Record<"home" | "theatre" | "flight", number>;
 };

@@ -1,4 +1,5 @@
 import type { MediaTypeFilter } from "@/lib/db/types";
+import { parseWatchPlace } from "@/lib/media/watch-context";
 
 export const libraryTypes = ["all", "movie", "show"] as const;
 export type LibraryTypeFilter = MediaTypeFilter;
@@ -25,6 +26,8 @@ export function parseMovieFilters(params: LibrarySearchParams) {
     year,
     month,
     includeArchived: firstParam(params.archived) === "show",
+    withCompanion: firstParam(params.companion) === "with",
+    place: parseWatchPlace(firstParam(params.place)),
   };
 }
 
