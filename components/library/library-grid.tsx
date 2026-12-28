@@ -730,37 +730,6 @@ export function LibraryGrid({
                 <X aria-hidden="true" className="h-4 w-4" strokeWidth={2.2} />
               </button>
             </div>
-          ) : !isWatched ? (
-            <>
-              <div role="radiogroup" aria-label="Type" className="grid flex-1 grid-cols-3 gap-1 rounded-xl bg-surface-muted p-1">
-                {LIBRARY_TYPE_OPTIONS.map((option) => (
-                  <button
-                    key={option.type}
-                    type="button"
-                    role="radio"
-                    aria-checked={libraryType === option.type}
-                    onClick={() => applyLibraryType(option.type)}
-                    className={[
-                      "min-h-10 rounded-lg text-[13px] font-semibold",
-                      libraryType === option.type ? "bg-accent/10 text-accent" : "text-text-2",
-                    ].join(" ")}
-                  >
-                    {option.label}
-                  </button>
-                ))}
-              </div>
-              <button
-                type="button"
-                onClick={openSortSheet}
-                aria-label="Sort"
-                className={[
-                  "inline-flex size-11 shrink-0 items-center justify-center rounded-full border",
-                  sortPillActive ? "border-accent/40 text-accent" : "border-border text-text-2",
-                ].join(" ")}
-              >
-                <ArrowUpDown aria-hidden="true" className="h-[18px] w-[18px]" strokeWidth={2.2} />
-              </button>
-            </>
           ) : (
             <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
               <button

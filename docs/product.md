@@ -672,7 +672,7 @@ Reason:
 ### To Watch
 - poster grid with no month headings; under each poster the TMDB rating and runtime, whichever are known
   (a show's runtime is one episode)
-- header: search and settings, no queued count; below it an All / Movies / Shows switch and a sort button
+- header: search and settings, no queued count; below it the Type and Sort pills, as in Library
 - sort options: recently added, release date, TMDB rating, runtime, title — each asc/desc; no filter
 - missing values sort last in both directions; by runtime, shows follow movies
 - if marked watched, auto-remove from To Watch
