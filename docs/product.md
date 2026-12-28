@@ -656,6 +656,9 @@ Reason:
 - default presentation: poster-only watched grid
 - grid density adapts to screen width via auto-fill minmax(96px, 1fr)
 - tap card -> detail
+- Back from a title returns to the same place: loaded titles, scroll position and any title search
+  are kept (Library and Wishlist), then the titles are reloaded to pick up edits. A new filter, sort,
+  visit or reload starts at the top
 - watched state is explicit: one watch shows `Watched · <date>` in the movie-detail hero; rewatches
   show `Watched xN · Last watched <date>`
 - watch history stays behind a compact disclosure row on movie detail and opens a sheet for

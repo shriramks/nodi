@@ -163,6 +163,7 @@ files, then inspect only direct imports, direct callers, or the relevant route b
   - Select uses a separate 44x44 icon button with a circular check affordance.
   - Watched date filters intentionally stop at year/month granularity.
   - Groups by month/year label when sorting by watched or added date.
+- Keeping the list's place across Back: `components/library/list-snapshot.ts`
 - Poster card navigation/selection: `components/movie/poster-card.tsx`
 - Bulk actions from a grid selection: `components/movie/bulk-actions-bar.tsx`
 

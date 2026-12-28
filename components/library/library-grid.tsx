@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useCallback, useMemo, useEffect, useRef, type ReactNode } from "react";
+import { useState, useCallback, useMemo, useEffect, useLayoutEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { ArrowLeft, ArrowUpDown, Check, ChevronDown, ChevronRight, Clapperboard, CircleCheck, ListFilter, LoaderCircle, Search, X } from "lucide-react";
 import { PosterCard } from "@/components/movie/poster-card";
 import { BulkActionsBar } from "@/components/movie/bulk-actions-bar";
+import { dropListSnapshot, readListSnapshot, saveListSnapshot } from "@/components/library/list-snapshot";
 import { TmdbImagePrefetcher } from "@/components/media/tmdb-image-prefetcher";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import {
@@ -34,6 +35,12 @@ type SortDir = "asc" | "desc";
 type RatingOp = ">=" | ">" | "=" | "<" | "<=";
 type TimeMode = "year" | "month";
 type FilterSheetView = "main" | "date";
+
+type GridSnapshot = {
+  sort: { key: SortKey; dir: SortDir };
+  page: LibraryMoviePage;
+  search: { query: string; results: LibraryMovie[] | null } | null;
+};
 
 interface SortOption {
   key: SortKey;
@@ -105,6 +112,9 @@ const OP_SYMBOL: Record<RatingOp, string> = {
   "<=": "≤",
 };
 
+// The most titles /api/library/items returns in one request.
+const maxPageLimit = 100;
+
 const LIBRARY_TYPE_OPTIONS: Array<{ type: MediaTypeFilter; label: string }> = [
   { type: "all", label: "All" },
   { type: "movie", label: "Movies" },
@@ -166,8 +176,11 @@ export function LibraryGrid({
   const sortOptions = isWatched ? WATCHED_SORT_OPTIONS : TO_WATCH_SORT_OPTIONS;
 
   const sortStorageKey = `nodi:lib:sort:${pageStatus}`;
+  const snapshotKey = `${pathname}?${searchParams.toString()}`;
+  const [restored] = useState(() => readListSnapshot<GridSnapshot>(snapshotKey));
+  const startPage = restored?.value.page ?? initialPage;
 
-  const [sortState, setSortState] = useState(() => initialSortState(sortOptions));
+  const [sortState, setSortState] = useState(() => restored?.value.sort ?? initialSortState(sortOptions));
   const sortKey = sortState.key;
   const sortDir = sortState.dir;
   const [sortHydrated, setSortHydrated] = useState(false);
@@ -188,13 +201,14 @@ export function LibraryGrid({
   const [draftIncludeArchived, setDraftIncludeArchived] = useState(activeFilters.includeArchived ?? false);
   const [draftCompanion, setDraftCompanion] = useState(() => companionChoice(activeFilters));
   const [draftPlace, setDraftPlace] = useState<WatchPlace | undefined>(activeFilters.place);
-  const [movies, setMovies] = useState(initialPage.movies);
-  const [totalCount, setTotalCount] = useState(initialPage.totalCount);
-  const [nextOffset, setNextOffset] = useState(initialPage.nextOffset);
-  const [hasMore, setHasMore] = useState(initialPage.hasMore);
-  const [isLoadingPage, setIsLoadingPage] = useState(false);
+  const [movies, setMovies] = useState(startPage.movies);
+  const [totalCount, setTotalCount] = useState(startPage.totalCount);
+  const [nextOffset, setNextOffset] = useState(startPage.nextOffset);
+  const [hasMore, setHasMore] = useState(startPage.hasMore);
+  // A restored list starts busy, so the next page is not requested before it has been refreshed.
+  const [isLoadingPage, setIsLoadingPage] = useState(restored !== null);
   const [loadError, setLoadError] = useState<string | null>(null);
-  const loadedSortRef = useRef(initialSortState(sortOptions));
+  const loadedSortRef = useRef(restored?.value.sort ?? initialSortState(sortOptions));
   const loadingRequestRef = useRef<AbortController | null>(null);
   const loadMoreSentinelRef = useRef<HTMLDivElement | null>(null);
 
@@ -221,9 +235,9 @@ export function LibraryGrid({
   const [isSelecting, setIsSelecting] = useState(false);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<LibraryMovie[] | null>(null);
+  const [isSearchOpen, setIsSearchOpen] = useState(Boolean(restored?.value.search));
+  const [searchQuery, setSearchQuery] = useState(restored?.value.search?.query ?? "");
+  const [searchResults, setSearchResults] = useState<LibraryMovie[] | null>(restored?.value.search?.results ?? null);
   const [isSearchLoading, setIsSearchLoading] = useState(false);
   const [searchError, setSearchError] = useState<string | null>(null);
   const searchRequestRef = useRef<AbortController | null>(null);
@@ -262,7 +276,8 @@ export function LibraryGrid({
     setTypeSheetOpen(false);
   }
 
-  const loadPage = useCallback(async (offset: number, mode: "append" | "replace") => {
+  // `count` reloads that many titles from `offset`, over as many requests as the API needs.
+  const loadPage = useCallback(async (offset: number, mode: "append" | "replace", count?: number) => {
     loadingRequestRef.current?.abort();
     const abortController = new AbortController();
     loadingRequestRef.current = abortController;
@@ -270,28 +285,38 @@ export function LibraryGrid({
     setLoadError(null);
 
     try {
-      const params = new URLSearchParams({
-        status: pageStatus,
-        type: libraryType,
-        offset: String(offset),
-        sortKey,
-        sortDir,
-      });
-      appendFilterParams(params, activeFilters);
+      const fetchPage = async (pageOffset: number, limit?: number) => {
+        const params = new URLSearchParams({
+          status: pageStatus,
+          type: libraryType,
+          offset: String(pageOffset),
+          sortKey,
+          sortDir,
+        });
+        if (limit) params.set("limit", String(limit));
+        appendFilterParams(params, activeFilters);
 
-      const response = await fetch(`/api/library/items?${params.toString()}`, {
-        headers: {
-          accept: "application/json",
-        },
-        signal: abortController.signal,
-      });
-      const payload = (await response.json()) as LibraryMoviePage | { error?: string };
+        const response = await fetch(`/api/library/items?${params.toString()}`, {
+          headers: {
+            accept: "application/json",
+          },
+          signal: abortController.signal,
+        });
+        const payload = (await response.json()) as LibraryMoviePage | { error?: string };
 
-      if (!response.ok) {
-        throw new Error("error" in payload ? payload.error ?? "Failed to load movies." : "Failed to load movies.");
+        if (!response.ok) {
+          throw new Error("error" in payload ? payload.error ?? "Failed to load movies." : "Failed to load movies.");
+        }
+
+        return payload as LibraryMoviePage;
+      };
+
+      let page = await fetchPage(offset, count ? Math.min(count, maxPageLimit) : undefined);
+      while (count && page.movies.length < count && page.nextOffset !== null) {
+        const next = await fetchPage(page.nextOffset, Math.min(count - page.movies.length, maxPageLimit));
+        page = { ...next, movies: [...page.movies, ...next.movies] };
       }
 
-      const page = payload as LibraryMoviePage;
       loadedSortRef.current = sortState;
       setMovies((current) => mode === "append" ? [...current, ...page.movies] : page.movies);
       setTotalCount(page.totalCount);
@@ -318,6 +343,35 @@ export function LibraryGrid({
 
     await loadPage(nextOffset, "append");
   }, [hasMore, isLoadingPage, loadPage, nextOffset]);
+
+  // Going back: put the scroll where it was, then reload the same titles to pick up any edits.
+  useLayoutEffect(() => {
+    if (!restored) return;
+
+    const scroll = () => window.scrollTo({ top: restored.scrollY, behavior: "instant" });
+    scroll();
+    const frame = window.requestAnimationFrame(scroll);
+    return () => window.cancelAnimationFrame(frame);
+  }, [restored]);
+
+  const refreshedRef = useRef(false);
+  useEffect(() => {
+    if (!restored || refreshedRef.current) return;
+
+    refreshedRef.current = true;
+    dropListSnapshot(snapshotKey);
+    void loadPage(0, "replace", restored.value.page.movies.length);
+  }, [loadPage, restored, snapshotKey]);
+
+  function rememberPlace(event: MouseEvent<HTMLDivElement>) {
+    if (!(event.target as Element).closest("a[href]")) return;
+
+    saveListSnapshot(snapshotKey, {
+      sort: sortState,
+      page: { movies, totalCount, nextOffset, hasMore },
+      search: isSearchOpen ? { query: searchQuery, results: searchResults } : null,
+    } satisfies GridSnapshot);
+  }
 
   useEffect(() => {
     if (!sortHydrated || sameSort(loadedSortRef.current, sortState)) {
@@ -701,7 +755,7 @@ export function LibraryGrid({
           )}
         />
       )}
-      <div className="space-y-3">
+      <div className="space-y-3" onClickCapture={rememberPlace}>
         {/* Toolbar */}
         <div className="flex items-center justify-between gap-2">
           {isSelecting ? (
@@ -713,7 +767,7 @@ export function LibraryGrid({
               <div className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-full border border-border bg-surface-muted pl-3.5 pr-1">
                 <Search aria-hidden="true" className="h-4 w-4 shrink-0 text-text-muted" />
                 <input
-                  autoFocus
+                  autoFocus={!searchQuery}
                   aria-label={`Search ${isWatched ? "library" : "wishlist"}`}
                   className="min-w-0 flex-1 appearance-none bg-transparent text-[16px] text-foreground outline-none placeholder:text-text-muted [&::-webkit-search-cancel-button]:appearance-none [&::-webkit-search-decoration]:appearance-none"
                   onChange={(event) => handleSearchQueryChange(event.target.value)}
