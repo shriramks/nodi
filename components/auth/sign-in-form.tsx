@@ -1,12 +1,13 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
-import { type FormEvent, useActionState, useState } from "react";
+import { type FormEvent, useActionState, useEffect, useState } from "react";
 
 import {
   signInWithPassword,
   type SignInState,
 } from "@/app/auth/actions";
+import { clearListSnapshots } from "@/components/library/list-snapshot";
 
 type SignInFormProps = {
   next?: string;
@@ -32,6 +33,9 @@ export function SignInForm({
         }
       : emptyState,
   );
+
+  // Every account switch passes through here without a reload: forget the last account's lists.
+  useEffect(clearListSnapshots, []);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     const submitter = (event.nativeEvent as SubmitEvent).submitter;

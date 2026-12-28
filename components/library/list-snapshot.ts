@@ -24,3 +24,7 @@ export function readListSnapshot<T>(key: string): { value: T; scrollY: number } 
 export function dropListSnapshot(key: string) {
   entries.delete(key);
 }
+
+export function clearListSnapshots() {
+  entries.clear();
+}
