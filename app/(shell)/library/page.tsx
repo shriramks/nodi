@@ -49,6 +49,7 @@ export default async function LibraryPage({
         watchedMonth: filters.month,
         includeArchived: filters.includeArchived,
         withCompanion: filters.withCompanion,
+        withoutCompanion: filters.withoutCompanion,
         place: filters.place,
       },
     }),
@@ -98,6 +99,7 @@ export default async function LibraryPage({
             years: [...summary.yearBuckets].filter((bucket) => bucket.count > 0).reverse(),
             months: summary.monthBuckets,
             companionCount: summary.companionCount,
+            withoutCompanionCount: summary.withoutCompanionCount,
             placeCounts: summary.placeCounts,
           }}
         />
@@ -131,6 +133,7 @@ function filterLabels(
     { withCompanion: filters.withCompanion, place: filters.place ?? null },
     companion,
   );
+  if (filters.withoutCompanion) labels.push(`Without ${companion}`);
   if (context.length > 0) labels.push(context.map((part) => part.join(" ")).join(" "));
   if (filters.genre) labels.push(filters.genre);
   if (filters.language) labels.push(languageLabel(filters.language));

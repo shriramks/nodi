@@ -700,6 +700,7 @@ export type Database = {
           p_watched_end?: string | null;
           p_watched_start?: string | null;
           p_with_companion?: boolean;
+          p_without_companion?: boolean;
         };
         Returns: {
           added_at: string;
@@ -880,5 +881,6 @@ export type WatchedLibrarySummary = {
   genreBreakdown: LibraryStatsBreakdownItem[];
   languageBreakdown: LibraryStatsBreakdownItem[];
   companionCount: number;
+  withoutCompanionCount: number;
   placeCounts: Record<"home" | "theatre" | "flight", number>;
 };

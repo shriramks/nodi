@@ -201,6 +201,9 @@ bucket matches `done`, `stopped` and `watching` again, so in-progress shows appe
 and `p_place` to `list_media_library_movies_page`. Watched date, companion and place are checked
 against the same `media_watch_activity` row.
 
+`supabase/migrations/20261228140000_add_library_without_companion_filter.sql` adds
+`p_without_companion`: the matching watch must have `with_companion = false`.
+
 `supabase/migrations/20260528203000_retarget_movie_cast_media_fk.sql` retargets
 `movie_cast.movie_id` from the legacy `movies` table to the same UUID in `media_items`. This keeps
 movie cast rows available for the current detail UI while allowing the legacy `movies` table to be

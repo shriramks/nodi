@@ -433,6 +433,7 @@ describe("stats transforms", () => {
       genreBreakdown: [],
       languageBreakdown: [],
       companionCount: 0,
+      withoutCompanionCount: 0,
       placeCounts: { home: 0, theatre: 0, flight: 0 },
     });
   });
@@ -447,6 +448,7 @@ describe("stats transforms", () => {
     ]);
 
     expect(summary.companionCount).toBe(1);
+    expect(summary.withoutCompanionCount).toBe(1);
     expect(summary.placeCounts).toEqual({ home: 1, theatre: 1, flight: 0 });
   });
 });

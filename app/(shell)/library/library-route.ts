@@ -27,6 +27,7 @@ export function parseMovieFilters(params: LibrarySearchParams) {
     month,
     includeArchived: firstParam(params.archived) === "show",
     withCompanion: firstParam(params.companion) === "with",
+    withoutCompanion: firstParam(params.companion) === "without",
     place: parseWatchPlace(firstParam(params.place)),
   };
 }

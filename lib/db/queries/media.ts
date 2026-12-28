@@ -46,6 +46,7 @@ export type UserMovieListOptions = {
     watchedMonth?: string;
     includeArchived?: boolean;
     withCompanion?: boolean;
+    withoutCompanion?: boolean;
     place?: WatchPlace;
   };
 };
@@ -205,6 +206,7 @@ export async function listMediaLibraryMoviesPage(
     p_search: options.search?.trim() || null,
     p_include_archived: options.filters?.includeArchived ?? false,
     ...(options.filters?.withCompanion ? { p_with_companion: true } : {}),
+    ...(options.filters?.withoutCompanion ? { p_without_companion: true } : {}),
     ...(options.filters?.place ? { p_place: options.filters.place } : {}),
   });
 

@@ -134,6 +134,7 @@ export type MovieLibraryActiveFilters = {
   month?: string;
   includeArchived?: boolean;
   withCompanion?: boolean;
+  withoutCompanion?: boolean;
   place?: WatchPlace;
 };
 
@@ -143,6 +144,7 @@ export type MovieLibraryFilterOptions = {
   years: LibraryStatsTimeBucket[];
   months: LibraryStatsTimeBucket[];
   companionCount: number;
+  withoutCompanionCount: number;
   placeCounts: Record<WatchPlace, number>;
 };
 
@@ -184,7 +186,7 @@ export function LibraryGrid({
   const [draftYear, setDraftYear] = useState<string | undefined>(activeFilters.year ?? yearFromMonth(activeFilters.month));
   const [draftMonth, setDraftMonth] = useState<string | undefined>(activeFilters.month);
   const [draftIncludeArchived, setDraftIncludeArchived] = useState(activeFilters.includeArchived ?? false);
-  const [draftWithCompanion, setDraftWithCompanion] = useState(activeFilters.withCompanion ?? false);
+  const [draftCompanion, setDraftCompanion] = useState(() => companionChoice(activeFilters));
   const [draftPlace, setDraftPlace] = useState<WatchPlace | undefined>(activeFilters.place);
   const [movies, setMovies] = useState(initialPage.movies);
   const [totalCount, setTotalCount] = useState(initialPage.totalCount);
@@ -472,7 +474,7 @@ export function LibraryGrid({
     setDraftYear(undefined);
     setDraftMonth(undefined);
     setDraftIncludeArchived(false);
-    setDraftWithCompanion(false);
+    setDraftCompanion(undefined);
     setDraftPlace(undefined);
   }
 
@@ -492,7 +494,7 @@ export function LibraryGrid({
     setDraftYear(activeFilters.year ?? yearFromMonth(activeFilters.month));
     setDraftMonth(activeFilters.month);
     setDraftIncludeArchived(activeFilters.includeArchived ?? false);
-    setDraftWithCompanion(activeFilters.withCompanion ?? false);
+    setDraftCompanion(companionChoice(activeFilters));
     setDraftPlace(activeFilters.place);
     setFilterSheetView("main");
     setFilterSheetOpen(true);
@@ -517,7 +519,8 @@ export function LibraryGrid({
       params.set("year", draftFilters.year);
     }
     if (draftFilters.includeArchived) params.set("archived", "show");
-    if (draftFilters.withCompanion) params.set("companion", "with");
+    const companionParam = companionChoice(draftFilters);
+    if (companionParam) params.set("companion", companionParam);
     if (draftFilters.place) params.set("place", draftFilters.place);
 
     const query = params.toString();
@@ -566,7 +569,8 @@ export function LibraryGrid({
     year: draftTimeMode === "year" ? draftYear : undefined,
     month: draftTimeMode === "month" ? draftMonth : undefined,
     includeArchived: draftIncludeArchived,
-    withCompanion: draftWithCompanion,
+    withCompanion: draftCompanion === "with",
+    withoutCompanion: draftCompanion === "without",
     place: draftPlace,
   };
   const hasDraftFilter = countActiveFilters(draftFilters) > 0;
@@ -1350,10 +1354,16 @@ export function LibraryGrid({
                 <SheetSectionHeader>Watched with</SheetSectionHeader>
                 <div className="flex flex-wrap gap-2">
                   <FilterChip
-                    active={draftWithCompanion}
+                    active={draftCompanion === "with"}
                     label={companion}
                     count={filterOptions.companionCount}
-                    onClick={() => setDraftWithCompanion((current) => !current)}
+                    onClick={() => setDraftCompanion((current) => current === "with" ? undefined : "with")}
+                  />
+                  <FilterChip
+                    active={draftCompanion === "without"}
+                    label={`Without ${companion}`}
+                    count={filterOptions.withoutCompanionCount}
+                    onClick={() => setDraftCompanion((current) => current === "without" ? undefined : "without")}
                   />
                 </div>
               </SheetSection>
@@ -1477,6 +1487,7 @@ const emptyFilterOptions: MovieLibraryFilterOptions = {
   years: [],
   months: [],
   companionCount: 0,
+  withoutCompanionCount: 0,
   placeCounts: { home: 0, theatre: 0, flight: 0 },
 };
 
@@ -1550,7 +1561,7 @@ function countActiveFilters(filters: MovieLibraryActiveFilters) {
   if (filters.ratingVal !== null) count += 1;
   if (filters.month || filters.year) count += 1;
   if (filters.includeArchived) count += 1;
-  if (filters.withCompanion) count += 1;
+  if (filters.withCompanion || filters.withoutCompanion) count += 1;
   if (filters.place) count += 1;
   return count;
 }
@@ -1568,6 +1579,9 @@ type FilterChipKind =
 function activeFilterChipItems(filters: MovieLibraryActiveFilters, companion: string) {
   const chips: Array<{ kind: FilterChipKind; label: string; value?: string }> = [];
 
+  if (filters.withoutCompanion) {
+    chips.push({ kind: "companion", label: `Without ${companion}` });
+  }
   if (filters.withCompanion) {
     chips.push({ kind: "companion", label: `With ${companion}` });
   }
@@ -1603,6 +1617,7 @@ function summarizeFilters(filters: MovieLibraryActiveFilters, companion: string)
   const count = countActiveFilters(filters);
   if (count > 1) return `${count} filters`;
   if (filters.withCompanion) return `With ${companion}`;
+  if (filters.withoutCompanion) return `Without ${companion}`;
   if (filters.place) return watchPlaceLabels[filters.place];
   if (filters.genre) return filters.genre;
   if (filters.language) return languageLabel(filters.language);
@@ -1612,6 +1627,11 @@ function summarizeFilters(filters: MovieLibraryActiveFilters, companion: string)
   if (filters.ratingVal !== null) return `Rating ${OP_SYMBOL[filters.ratingOp]} ${filters.ratingVal}`;
   if (filters.includeArchived) return "Archived shown";
   return "Filter";
+}
+
+function companionChoice(filters: MovieLibraryActiveFilters) {
+  if (filters.withCompanion) return "with";
+  return filters.withoutCompanion ? "without" : undefined;
 }
 
 function yearFromMonth(month: string | undefined) {
@@ -1678,6 +1698,7 @@ function appendFilterParams(
     params.set("year", filters.year);
   }
   if (filters.includeArchived) params.set("archived", "show");
-  if (filters.withCompanion) params.set("companion", "with");
+  const companionParam = companionChoice(filters);
+  if (companionParam) params.set("companion", companionParam);
   if (filters.place) params.set("place", filters.place);
 }

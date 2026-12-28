@@ -643,8 +643,10 @@ Reason:
 - sort by "rating" groups posters by rating value (9, 8, 7, … Unrated)
 - sort by "title" renders a flat grid
 - filter options: rating (operator ≥ > = < ≤ + value stepper), tags (multi-select, OR within tags),
-  genre, language, watched date, watched with the companion, and watched at (Home, Theatre or
-  Flight, one at a time); filters combine with AND; watched page only
+  genre, language, watched date, watched with or without the companion (one at a time), and watched
+  at (Home, Theatre or Flight, one at a time); filters combine with AND; watched page only
+- "Without <companion>" matches a title with at least one watch not marked with them, so a title
+  watched both ways appears under both
 - watched date, companion and place must all match the same watch
 - active sort (non-default) and active filter each show an indicator on the toolbar pill
 - sort/filter toolbar controls are 44px-high icon+label pills; active filters expose a separate 44x44

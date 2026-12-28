@@ -52,6 +52,7 @@ export async function GET(request: NextRequest) {
         watchedMonth: parseMonth(params.get("month")),
         includeArchived: params.get("archived") === "show",
         withCompanion: params.get("companion") === "with",
+        withoutCompanion: params.get("companion") === "without",
         place: parseWatchPlace(params.get("place")),
       },
       search: cleanParam(params.get("q")),

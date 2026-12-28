@@ -388,6 +388,7 @@ export function buildWatchedLibrarySummary(
       };
     }),
     companionCount: countTitles(watchRows, (row) => row.with_companion === true),
+    withoutCompanionCount: countTitles(watchRows, (row) => row.with_companion !== true),
     placeCounts: {
       home: countTitles(watchRows, (row) => row.place === "home"),
       theatre: countTitles(watchRows, (row) => row.place === "theatre"),
